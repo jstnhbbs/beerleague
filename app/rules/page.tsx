@@ -75,7 +75,7 @@ export default function RulesPage() {
                                 <li>2 RB (8 max)</li>
                                 <li>2 WR (8 max)</li>
                                 <li>1 TE (3 max)</li>
-                                <li>1 Flex</li>
+                                <li>2 Flex</li>
                                 <li>1 D/ST (3 max)</li>
                                 <li>1K (3 max)</li>
                                 <li>7 bench positions</li>
