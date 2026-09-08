@@ -7,7 +7,7 @@
     --keepers-group-border: 3px solid color-mix(in srgb, var(--accent) 55%, var(--border-light));
 }
 
-.keepers-table th:first-child,
+.keepers-table thead tr:first-child th:first-child,
 .keepers-table td:first-child {
     border-left: var(--keepers-group-border);
 }
