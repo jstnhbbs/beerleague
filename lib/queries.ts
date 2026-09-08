@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { CURRENT_DUES_YEAR } from '@/lib/dues'
 import {
     CURRENT_KEEPER_DRAFT_YEAR,
+    KEEPER_HISTORY_YEARS,
     calculateSacrificeRound,
 } from '@/lib/keepers'
 import { dues, keepers, managers, seasonEntries, seasons } from '@/lib/db/schema'
@@ -256,6 +257,16 @@ export async function getKeepersTracker() {
             managerName: managers.name,
             managerSlug: managers.slug,
             teamName: seasonEntries.teamName,
+        })
+        .from(seasonEntries)
+        .innerJoin(managers, eq(seasonEntries.managerId, managers.id))
+        .where(eq(seasonEntries.seasonId, latestSeason[0].id))
+        .orderBy(asc(managers.name))
+
+    const historyRows = await db
+        .select({
+            managerId: keepers.managerId,
+            keeperDraftYear: keepers.keeperDraftYear,
             playerKept: keepers.playerKept,
             seasonDrafted: keepers.seasonDrafted,
             roundKept: keepers.roundKept,
@@ -263,34 +274,63 @@ export async function getKeepersTracker() {
             firstRoundPick: keepers.firstRoundPick,
             updatedAt: keepers.updatedAt,
         })
-        .from(seasonEntries)
-        .innerJoin(managers, eq(seasonEntries.managerId, managers.id))
-        .leftJoin(
-            keepers,
-            sql`${keepers.managerId} = ${managers.id} AND ${keepers.keeperDraftYear} = ${CURRENT_KEEPER_DRAFT_YEAR}`
+        .from(keepers)
+        .where(
+            sql`${keepers.keeperDraftYear} IN (${sql.join(
+                KEEPER_HISTORY_YEARS.map((year) => sql`${year}`),
+                sql`, `
+            )})`
         )
-        .where(eq(seasonEntries.seasonId, latestSeason[0].id))
-        .orderBy(asc(managers.name))
+
+    const historyByManager = new Map<
+        number,
+        Map<number, (typeof historyRows)[number]>
+    >()
+
+    for (const row of historyRows) {
+        const managerHistory =
+            historyByManager.get(row.managerId) ?? new Map()
+        managerHistory.set(row.keeperDraftYear, row)
+        historyByManager.set(row.managerId, managerHistory)
+    }
 
     return {
         keeperDraftYear: CURRENT_KEEPER_DRAFT_YEAR,
+        historyYears: KEEPER_HISTORY_YEARS,
         rows: rows.map((row) => {
+            const managerHistory = historyByManager.get(row.managerId)
+            const current = managerHistory?.get(CURRENT_KEEPER_DRAFT_YEAR)
             const sacrificeRound = calculateSacrificeRound({
-                playerKept: row.playerKept,
-                roundKept: row.roundKept,
-                seasonsOnRoster: row.seasonsOnRoster,
-                firstRoundPick: row.firstRoundPick,
+                playerKept: current?.playerKept ?? null,
+                roundKept: current?.roundKept ?? null,
+                seasonsOnRoster: current?.seasonsOnRoster ?? null,
+                firstRoundPick: current?.firstRoundPick ?? null,
             })
 
             return {
                 ...row,
-                playerKept: row.playerKept ?? null,
-                seasonDrafted: row.seasonDrafted ?? null,
-                roundKept: row.roundKept ?? null,
-                seasonsOnRoster: row.seasonsOnRoster ?? null,
-                firstRoundPick: row.firstRoundPick ?? null,
+                history: Object.fromEntries(
+                    KEEPER_HISTORY_YEARS.map((year) => {
+                        const keeper = managerHistory?.get(year)
+                        return [
+                            year,
+                            {
+                                playerKept: keeper?.playerKept ?? null,
+                                roundKept: keeper?.roundKept ?? null,
+                            },
+                        ]
+                    })
+                ) as Record<
+                    number,
+                    { playerKept: string | null; roundKept: number | null }
+                >,
+                playerKept: current?.playerKept ?? null,
+                seasonDrafted: current?.seasonDrafted ?? null,
+                roundKept: current?.roundKept ?? null,
+                seasonsOnRoster: current?.seasonsOnRoster ?? null,
+                firstRoundPick: current?.firstRoundPick ?? null,
                 sacrificeRound,
-                updatedAt: row.updatedAt ?? null,
+                updatedAt: current?.updatedAt ?? null,
             }
         }),
     }

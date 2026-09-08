@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import {
     KEEPER_RULES,
+    KEEPER_HISTORY_YEARS,
     displayKeeperValue,
-    firstRoundPickColumnLabel,
     keeperSeasonLabel,
-    sacrificeColumnLabel,
 } from '@/lib/keepers'
 import { getKeepersTracker } from '@/lib/queries'
 import '../almanac.css'
@@ -32,13 +31,22 @@ export default async function KeepersPage() {
                 <table className="almanac-table keepers-table">
                     <thead>
                         <tr>
-                            <th>Team Owner</th>
-                            <th>Player Kept</th>
-                            <th>Season Drafted</th>
-                            <th>Round Kept</th>
-                            <th>{sacrificeColumnLabel()}</th>
-                            <th>Seasons on Roster</th>
-                            <th>{firstRoundPickColumnLabel()}</th>
+                            <th rowSpan={2}>Manager</th>
+                            {KEEPER_HISTORY_YEARS.map((year) => (
+                                <th
+                                    key={year}
+                                    colSpan={2}
+                                    className="keepers-year-heading"
+                                >
+                                    {year}
+                                </th>
+                            ))}
+                        </tr>
+                        <tr>
+                            {KEEPER_HISTORY_YEARS.flatMap((year) => [
+                                <th key={`${year}-player`}>Player</th>,
+                                <th key={`${year}-round`}>Round</th>,
+                            ])}
                         </tr>
                     </thead>
                     <tbody>
@@ -46,43 +54,33 @@ export default async function KeepersPage() {
                             <tr key={row.managerId}>
                                 <td
                                     className="almanac-row-title"
-                                    data-label="Team Owner"
+                                    data-label="Manager"
                                 >
                                     <Link href={`/managers/${row.managerSlug}`}>
                                         {row.managerName}
                                     </Link>
                                 </td>
-                                <td data-label="Player Kept">
-                                    {displayKeeperValue(row.playerKept)}
-                                </td>
-                                <td data-label="Season Drafted">
-                                    {displayKeeperValue(row.seasonDrafted)}
-                                </td>
-                                <td data-label="Round Kept">
-                                    {displayKeeperValue(row.roundKept)}
-                                </td>
-                                <td data-label={sacrificeColumnLabel()}>
-                                    {row.sacrificeRound ? (
-                                        <span
-                                            className={
-                                                row.sacrificeRound ===
-                                                'Not Eligible'
-                                                    ? 'keepers-ineligible'
-                                                    : undefined
-                                            }
+                                {KEEPER_HISTORY_YEARS.flatMap((year) => {
+                                    const keeper = row.history[year]
+                                    return [
+                                        <td
+                                            key={`${year}-player`}
+                                            data-label={`${year} Player`}
                                         >
-                                            {row.sacrificeRound}
-                                        </span>
-                                    ) : (
-                                        '—'
-                                    )}
-                                </td>
-                                <td data-label="Seasons on Roster">
-                                    {displayKeeperValue(row.seasonsOnRoster)}
-                                </td>
-                                <td data-label={firstRoundPickColumnLabel()}>
-                                    {displayKeeperValue(row.firstRoundPick)}
-                                </td>
+                                            {displayKeeperValue(
+                                                keeper.playerKept
+                                            )}
+                                        </td>,
+                                        <td
+                                            key={`${year}-round`}
+                                            data-label={`${year} Round`}
+                                        >
+                                            {displayKeeperValue(
+                                                keeper.roundKept
+                                            )}
+                                        </td>,
+                                    ]
+                                })}
                             </tr>
                         ))}
                     </tbody>

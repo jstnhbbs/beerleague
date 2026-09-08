@@ -1,5 +1,6 @@
 export const CURRENT_KEEPER_DRAFT_YEAR = 2026
 export const FIRST_ROUND_PICK_YEAR = 2025
+export const KEEPER_HISTORY_YEARS = [2024, 2025, 2026] as const
 export const DEFAULT_WAIVER_ROUND = 10
 export const MAX_SEASONS_ON_ROSTER = 3
 

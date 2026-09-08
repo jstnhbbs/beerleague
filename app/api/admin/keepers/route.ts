@@ -1,41 +1,32 @@
-import { NextResponse } from 'next/server'
 import { sql } from 'drizzle-orm'
+import { NextResponse } from 'next/server'
 import { parseJsonBody } from '@/lib/api'
 import { requireAdmin } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { keepers } from '@/lib/db/schema'
 import {
-    CURRENT_KEEPER_DRAFT_YEAR,
-    MAX_SEASONS_ON_ROSTER,
+    KEEPER_HISTORY_YEARS,
     normalizePlayerName,
     normalizeRoundKept,
-    normalizeSeasonDrafted,
-    normalizeSeasonsOnRoster,
-    resolveRoundKept,
 } from '@/lib/keepers'
 import { getKeepersTracker } from '@/lib/queries'
 
-interface KeeperUpdate {
+interface KeeperHistoryUpdate {
     managerId?: unknown
+    keeperDraftYear?: unknown
     playerKept?: unknown
-    seasonDrafted?: unknown
     roundKept?: unknown
-    seasonsOnRoster?: unknown
-    firstRoundPick?: unknown
 }
 
 interface KeeperUpdateRequest {
-    keepers?: KeeperUpdate[]
+    history?: KeeperHistoryUpdate[]
 }
 
 interface ValidatedKeeperUpdate {
     keeperDraftYear: number
     managerId: number
     playerKept: string | null
-    seasonDrafted: number | null
     roundKept: number | null
-    seasonsOnRoster: number | null
-    firstRoundPick: string | null
     updatedAt: string
 }
 
@@ -47,9 +38,9 @@ export async function PUT(request: Request) {
     const parsed = await parseJsonBody<KeeperUpdateRequest>(request)
     if ('error' in parsed) return parsed.error
 
-    if (!Array.isArray(parsed.data.keepers)) {
+    if (!Array.isArray(parsed.data.history)) {
         return NextResponse.json(
-            { error: 'Keeper updates are required' },
+            { error: 'Keeper history updates are required' },
             { status: 400 }
         )
     }
@@ -58,12 +49,15 @@ export async function PUT(request: Request) {
     const activeManagerIds = new Set(
         tracker.rows.map((row) => row.managerId)
     )
-
     const updates: ValidatedKeeperUpdate[] = []
     const updatedAt = new Date().toISOString()
 
-    for (const row of parsed.data.keepers) {
+    for (const row of parsed.data.history) {
         const managerId = Number(row.managerId)
+        const keeperDraftYear = Number(row.keeperDraftYear)
+        const validYear = KEEPER_HISTORY_YEARS.includes(
+            keeperDraftYear as (typeof KEEPER_HISTORY_YEARS)[number]
+        )
 
         if (!Number.isInteger(managerId) || !activeManagerIds.has(managerId)) {
             return NextResponse.json(
@@ -72,64 +66,28 @@ export async function PUT(request: Request) {
             )
         }
 
+        if (!validYear) {
+            return NextResponse.json(
+                { error: 'Invalid keeper history year' },
+                { status: 400 }
+            )
+        }
+
         const playerKept = normalizePlayerName(row.playerKept) || null
-        const firstRoundPick = normalizePlayerName(row.firstRoundPick) || null
+        const roundKept = normalizeRoundKept(row.roundKept)
 
-        if (!playerKept) {
-            updates.push({
-                keeperDraftYear: CURRENT_KEEPER_DRAFT_YEAR,
-                managerId,
-                playerKept: null,
-                seasonDrafted: null,
-                roundKept: null,
-                seasonsOnRoster: null,
-                firstRoundPick,
-                updatedAt,
-            })
-            continue
-        }
-
-        const seasonDrafted = normalizeSeasonDrafted(row.seasonDrafted)
-        const roundKept = resolveRoundKept(
-            playerKept,
-            seasonDrafted,
-            normalizeRoundKept(row.roundKept)
-        )
-        const seasonsOnRoster = normalizeSeasonsOnRoster(row.seasonsOnRoster)
-
-        if (seasonDrafted !== null && roundKept === null) {
+        if (playerKept && roundKept === null) {
             return NextResponse.json(
-                { error: 'Round kept is required for drafted players' },
-                { status: 400 }
-            )
-        }
-
-        if (seasonsOnRoster === null) {
-            return NextResponse.json(
-                {
-                    error: 'Seasons on roster is required when a keeper is declared',
-                },
-                { status: 400 }
-            )
-        }
-
-        if (seasonsOnRoster > MAX_SEASONS_ON_ROSTER) {
-            return NextResponse.json(
-                {
-                    error: `Players can only be on roster for ${MAX_SEASONS_ON_ROSTER} seasons total`,
-                },
+                { error: 'Round is required when a player is entered' },
                 { status: 400 }
             )
         }
 
         updates.push({
-            keeperDraftYear: CURRENT_KEEPER_DRAFT_YEAR,
+            keeperDraftYear,
             managerId,
             playerKept,
-            seasonDrafted,
-            roundKept,
-            seasonsOnRoster,
-            firstRoundPick,
+            roundKept: playerKept ? roundKept : null,
             updatedAt,
         })
     }
@@ -141,15 +99,19 @@ export async function PUT(request: Request) {
     try {
         await db
             .insert(keepers)
-            .values(updates)
+            .values(
+                updates.map((update) => ({
+                    ...update,
+                    seasonDrafted: null,
+                    seasonsOnRoster: null,
+                    firstRoundPick: null,
+                }))
+            )
             .onConflictDoUpdate({
                 target: [keepers.keeperDraftYear, keepers.managerId],
                 set: {
                     playerKept: sql`excluded.player_kept`,
-                    seasonDrafted: sql`excluded.season_drafted`,
                     roundKept: sql`excluded.round_kept`,
-                    seasonsOnRoster: sql`excluded.seasons_on_roster`,
-                    firstRoundPick: sql`excluded.first_round_pick`,
                     updatedAt: sql`excluded.updated_at`,
                 },
             })

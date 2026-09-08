@@ -1,15 +1,9 @@
 'use client'
 
 import {
-    calculateSacrificeRound,
-    DEFAULT_WAIVER_ROUND,
-    firstRoundPickColumnLabel,
+    KEEPER_HISTORY_YEARS,
     normalizePlayerName,
     normalizeRoundKept,
-    normalizeSeasonDrafted,
-    normalizeSeasonsOnRoster,
-    resolveRoundKept,
-    sacrificeColumnLabel,
 } from '@/lib/keepers'
 import type { KeepersTrackerRow } from '@/lib/queries'
 import { useRouter } from 'next/navigation'
@@ -33,74 +27,25 @@ export default function KeepersForm({ rows }: KeepersFormProps) {
     const [message, setMessage] = useState('')
     const [loading, setLoading] = useState(false)
 
-    function updateRow(
+    function updateHistory(
         managerId: number,
-        changes: Partial<
-            Pick<
-                EditableKeeperRow,
-                | 'playerKept'
-                | 'seasonDrafted'
-                | 'roundKept'
-                | 'seasonsOnRoster'
-                | 'firstRoundPick'
-            >
-        >
+        year: number,
+        field: 'playerKept' | 'roundKept',
+        value: string | number | null
     ) {
         setKeeperRows((current) =>
             current.map((row) => {
                 if (row.managerId !== managerId) return row
 
-                const next = { ...row, ...changes }
-                const playerKept = normalizePlayerName(next.playerKept)
-
-                if (!playerKept) {
-                    return {
-                        ...next,
-                        playerKept: null,
-                        seasonDrafted: null,
-                        roundKept: null,
-                        seasonsOnRoster: null,
-                        sacrificeRound: null,
-                    }
-                }
-
-                const seasonDrafted =
-                    changes.seasonDrafted !== undefined
-                        ? changes.seasonDrafted
-                        : next.seasonDrafted
-
-                let roundKept =
-                    changes.roundKept !== undefined
-                        ? changes.roundKept
-                        : next.roundKept
-
-                if (seasonDrafted === null) {
-                    roundKept = DEFAULT_WAIVER_ROUND
-                } else if (
-                    changes.seasonDrafted !== undefined &&
-                    changes.roundKept === undefined &&
-                    row.seasonDrafted === null
-                ) {
-                    roundKept = null
-                }
-
-                const resolvedRoundKept = resolveRoundKept(
-                    playerKept,
-                    seasonDrafted,
-                    roundKept
-                )
-
                 return {
-                    ...next,
-                    playerKept,
-                    seasonDrafted,
-                    roundKept: resolvedRoundKept,
-                    sacrificeRound: calculateSacrificeRound({
-                        playerKept,
-                        roundKept: resolvedRoundKept,
-                        seasonsOnRoster: next.seasonsOnRoster,
-                        firstRoundPick: next.firstRoundPick,
-                    }),
+                    ...row,
+                    history: {
+                        ...row.history,
+                        [year]: {
+                            ...row.history[year],
+                            [field]: value,
+                        },
+                    },
                 }
             })
         )
@@ -117,14 +62,14 @@ export default function KeepersForm({ rows }: KeepersFormProps) {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    keepers: keeperRows.map((row) => ({
-                        managerId: row.managerId,
-                        playerKept: row.playerKept,
-                        seasonDrafted: row.seasonDrafted,
-                        roundKept: row.roundKept,
-                        seasonsOnRoster: row.seasonsOnRoster,
-                        firstRoundPick: row.firstRoundPick,
-                    })),
+                    history: keeperRows.flatMap((row) =>
+                        KEEPER_HISTORY_YEARS.map((year) => ({
+                            managerId: row.managerId,
+                            keeperDraftYear: year,
+                            playerKept: row.history[year].playerKept,
+                            roundKept: row.history[year].roundKept,
+                        }))
+                    ),
                 }),
             })
 
@@ -152,13 +97,22 @@ export default function KeepersForm({ rows }: KeepersFormProps) {
                 <table className="almanac-table keepers-table">
                     <thead>
                         <tr>
-                            <th>Team Owner</th>
-                            <th>Player Kept</th>
-                            <th>Season Drafted</th>
-                            <th>Round Kept</th>
-                            <th>{sacrificeColumnLabel()}</th>
-                            <th>Seasons on Roster</th>
-                            <th>{firstRoundPickColumnLabel()}</th>
+                            <th rowSpan={2}>Manager</th>
+                            {KEEPER_HISTORY_YEARS.map((year) => (
+                                <th
+                                    key={year}
+                                    colSpan={2}
+                                    className="keepers-year-heading"
+                                >
+                                    {year}
+                                </th>
+                            ))}
+                        </tr>
+                        <tr>
+                            {KEEPER_HISTORY_YEARS.flatMap((year) => [
+                                <th key={`${year}-player`}>Player</th>,
+                                <th key={`${year}-round`}>Round</th>,
+                            ])}
                         </tr>
                     </thead>
                     <tbody>
@@ -166,109 +120,62 @@ export default function KeepersForm({ rows }: KeepersFormProps) {
                             <tr key={row.managerId}>
                                 <td
                                     className="almanac-row-title"
-                                    data-label="Team Owner"
+                                    data-label="Manager"
                                 >
                                     {row.managerName}
                                 </td>
-                                <td data-label="Player Kept">
-                                    <input
-                                        type="text"
-                                        className="admin-input keepers-player-input"
-                                        value={toInputValue(row.playerKept)}
-                                        onChange={(event) =>
-                                            updateRow(row.managerId, {
-                                                playerKept:
-                                                    event.target.value || null,
-                                            })
-                                        }
-                                        placeholder="No keeper"
-                                    />
-                                </td>
-                                <td data-label="Season Drafted">
-                                    <input
-                                        type="number"
-                                        className="admin-input"
-                                        value={toInputValue(row.seasonDrafted)}
-                                        disabled={!row.playerKept}
-                                        min={2000}
-                                        max={2100}
-                                        onChange={(event) =>
-                                            updateRow(row.managerId, {
-                                                seasonDrafted:
-                                                    normalizeSeasonDrafted(
-                                                        event.target.value
-                                                    ),
-                                            })
-                                        }
-                                        placeholder="Waiver/FA"
-                                    />
-                                </td>
-                                <td data-label="Round Kept">
-                                    <input
-                                        type="number"
-                                        className="admin-input"
-                                        value={toInputValue(row.roundKept)}
-                                        disabled={
-                                            !row.playerKept ||
-                                            row.seasonDrafted === null
-                                        }
-                                        min={1}
-                                        max={20}
-                                        onChange={(event) =>
-                                            updateRow(row.managerId, {
-                                                roundKept: normalizeRoundKept(
-                                                    event.target.value
-                                                ),
-                                            })
-                                        }
-                                    />
-                                </td>
-                                <td data-label={sacrificeColumnLabel()}>
-                                    <span
-                                        className={`keepers-sacrifice-preview ${
-                                            row.sacrificeRound ===
-                                            'Not Eligible'
-                                                ? 'ineligible'
-                                                : ''
-                                        }`}
-                                    >
-                                        {row.sacrificeRound ?? '—'}
-                                    </span>
-                                </td>
-                                <td data-label="Seasons on Roster">
-                                    <input
-                                        type="number"
-                                        className="admin-input"
-                                        value={toInputValue(
-                                            row.seasonsOnRoster
-                                        )}
-                                        disabled={!row.playerKept}
-                                        min={1}
-                                        max={3}
-                                        onChange={(event) =>
-                                            updateRow(row.managerId, {
-                                                seasonsOnRoster:
-                                                    normalizeSeasonsOnRoster(
-                                                        event.target.value
-                                                    ),
-                                            })
-                                        }
-                                    />
-                                </td>
-                                <td data-label={firstRoundPickColumnLabel()}>
-                                    <input
-                                        type="text"
-                                        className="admin-input keepers-first-round-input"
-                                        value={toInputValue(row.firstRoundPick)}
-                                        onChange={(event) =>
-                                            updateRow(row.managerId, {
-                                                firstRoundPick:
-                                                    event.target.value || null,
-                                            })
-                                        }
-                                        placeholder="—"
-                                    />
-                                </td>
+                                {KEEPER_HISTORY_YEARS.flatMap((year) => {
+                                    const keeper = row.history[year]
+                                    return [
+                                        <td
+                                            key={`${year}-player`}
+                                            data-label={`${year} Player`}
+                                        >
+                                            <input
+                                                type="text"
+                                                className="admin-input keepers-player-input"
+                                                value={toInputValue(
+                                                    keeper.playerKept
+                                                )}
+                                                onChange={(event) =>
+                                                    updateHistory(
+                                                        row.managerId,
+                                                        year,
+                                                        'playerKept',
+                                                        normalizePlayerName(
+                                                            event.target.value
+                                                        ) || null
+                                                    )
+                                                }
+                                                placeholder="No keeper"
+                                            />
+                                        </td>,
+                                        <td
+                                            key={`${year}-round`}
+                                            data-label={`${year} Round`}
+                                        >
+                                            <input
+                                                type="number"
+                                                className="admin-input keepers-round-input"
+                                                value={toInputValue(
+                                                    keeper.roundKept
+                                                )}
+                                                min={1}
+                                                max={20}
+                                                onChange={(event) =>
+                                                    updateHistory(
+                                                        row.managerId,
+                                                        year,
+                                                        'roundKept',
+                                                        normalizeRoundKept(
+                                                            event.target.value
+                                                        )
+                                                    )
+                                                }
+                                            />
+                                        </td>,
+                                    ]
+                                })}
                             </tr>
                         ))}
                     </tbody>

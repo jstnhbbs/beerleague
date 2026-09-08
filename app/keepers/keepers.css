@@ -7,28 +7,28 @@
     --keepers-group-border: 3px solid color-mix(in srgb, var(--accent) 55%, var(--border-light));
 }
 
-.keepers-table th:nth-child(1),
-.keepers-table td:nth-child(1),
-.keepers-table th:nth-child(7),
-.keepers-table td:nth-child(7) {
+.keepers-table th:first-child,
+.keepers-table td:first-child {
     border-left: var(--keepers-group-border);
 }
 
-.keepers-table th:nth-child(6),
-.keepers-table td:nth-child(6),
-.keepers-table th:nth-child(7),
-.keepers-table td:nth-child(7) {
+.keepers-table th:last-child,
+.keepers-table td:last-child {
     border-right: var(--keepers-group-border);
 }
 
-.keepers-table thead th:nth-child(-n + 6),
-.keepers-table thead th:nth-child(7) {
+.keepers-table thead tr:first-child th {
     border-top: var(--keepers-group-border);
 }
 
-.keepers-table tbody tr:last-child td:nth-child(-n + 6),
-.keepers-table tbody tr:last-child td:nth-child(7) {
+.keepers-table tbody tr:last-child td {
     border-bottom: var(--keepers-group-border);
+}
+
+.keepers-year-heading {
+    color: var(--foreground);
+    font-size: 0.95rem;
+    text-align: left;
 }
 
 .keepers-ineligible {
@@ -131,16 +131,10 @@
         border-bottom: none;
     }
 
-    .keepers-table th:nth-child(1),
-    .keepers-table td:nth-child(1),
-    .keepers-table th:nth-child(6),
-    .keepers-table td:nth-child(6),
-    .keepers-table th:nth-child(7),
-    .keepers-table td:nth-child(7),
-    .keepers-table thead th:nth-child(-n + 6),
-    .keepers-table thead th:nth-child(7),
-    .keepers-table tbody tr:last-child td:nth-child(-n + 6),
-    .keepers-table tbody tr:last-child td:nth-child(7) {
+    .keepers-table th,
+    .keepers-table td,
+    .keepers-table thead tr:first-child th,
+    .keepers-table tbody tr:last-child td {
         border: none;
     }
 
