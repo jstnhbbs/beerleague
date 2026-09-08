@@ -1,5 +1,6 @@
 import './load-env'
 import { createClient } from '@libsql/client'
+import { CURRENT_DUES_YEAR } from '../lib/dues'
 
 async function migrateDuesToSeasonScope() {
     const url = process.env.TURSO_DATABASE_URL ?? 'file:local.db'
@@ -14,6 +15,18 @@ async function migrateDuesToSeasonScope() {
     if (tableExists.rows.length === 0) {
         console.log('No dues table found; nothing to migrate.')
         return
+    }
+
+    const currentSeason = await client.execute({
+        sql: 'SELECT id FROM seasons WHERE year = ?',
+        args: [CURRENT_DUES_YEAR],
+    })
+    if (currentSeason.rows.length === 0) {
+        await client.execute({
+            sql: 'INSERT INTO seasons (year) VALUES (?)',
+            args: [CURRENT_DUES_YEAR],
+        })
+        console.log(`Created ${CURRENT_DUES_YEAR} dues season.`)
     }
 
     const columns = await client.execute('PRAGMA table_info(dues)')

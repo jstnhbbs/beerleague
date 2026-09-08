@@ -1,5 +1,6 @@
 import { asc, desc, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { CURRENT_DUES_YEAR } from '@/lib/dues'
 import {
     CURRENT_KEEPER_DRAFT_YEAR,
     calculateSacrificeRound,
@@ -124,13 +125,13 @@ export async function getAllSeasonYears() {
 }
 
 export async function getDuesTracker() {
-    const latestSeason = await db
+    const duesSeason = await db
         .select({ id: seasons.id, year: seasons.year })
         .from(seasons)
-        .orderBy(desc(seasons.year))
+        .where(eq(seasons.year, CURRENT_DUES_YEAR))
         .limit(1)
 
-    if (!latestSeason[0]) {
+    if (!duesSeason[0]) {
         return {
             seasonId: null,
             seasonYear: null,
@@ -138,7 +139,14 @@ export async function getDuesTracker() {
         }
     }
 
-    const rows = await db
+    const priorSeason = await db
+        .select({ id: seasons.id })
+        .from(seasons)
+        .where(sql`${seasons.year} < ${CURRENT_DUES_YEAR}`)
+        .orderBy(desc(seasons.year))
+        .limit(1)
+
+    const activeRows = await db
         .select({
             managerId: managers.id,
             managerName: managers.name,
@@ -154,14 +162,39 @@ export async function getDuesTracker() {
         .innerJoin(managers, eq(seasonEntries.managerId, managers.id))
         .leftJoin(
             dues,
-            sql`${dues.managerId} = ${managers.id} AND ${dues.seasonId} = ${latestSeason[0].id}`
+            sql`${dues.managerId} = ${managers.id} AND ${dues.seasonId} = ${duesSeason[0].id}`
         )
-        .where(eq(seasonEntries.seasonId, latestSeason[0].id))
+        .where(eq(seasonEntries.seasonId, duesSeason[0].id))
         .orderBy(asc(managers.name))
 
+    const rows = activeRows.length
+        ? activeRows
+        : priorSeason[0]
+          ? await db
+                .select({
+                    managerId: managers.id,
+                    managerName: managers.name,
+                    managerSlug: managers.slug,
+                    currentTeamName: managers.currentTeamName,
+                    teamName: seasonEntries.teamName,
+                    finish: seasonEntries.finish,
+                    paid: dues.paid,
+                    paymentMethod: dues.paymentMethod,
+                    updatedAt: dues.updatedAt,
+                })
+                .from(seasonEntries)
+                .innerJoin(managers, eq(seasonEntries.managerId, managers.id))
+                .leftJoin(
+                    dues,
+                    sql`${dues.managerId} = ${managers.id} AND ${dues.seasonId} = ${duesSeason[0].id}`
+                )
+                .where(eq(seasonEntries.seasonId, priorSeason[0].id))
+                .orderBy(asc(managers.name))
+          : []
+
     return {
-        seasonId: latestSeason[0].id,
-        seasonYear: latestSeason[0].year,
+        seasonId: duesSeason[0].id,
+        seasonYear: duesSeason[0].year,
         rows: rows.map((row) => ({
             ...row,
             paid: row.paid ?? false,
