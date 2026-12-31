@@ -22,13 +22,15 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
     const [profile, history] = await Promise.all([getManagerProfile(params.slug), getHistory()])
     if (!profile) notFound()
 
-    const { manager, entries, stats } = profile
+    const { manager, entries, completedYears, stats } = profile
     const { completed, records, single } = buildHistory(history)
     const held = [...records, ...single].flatMap(a => a.holders
         .filter(h => h.managerId === manager.id)
         .map(h => [a.title, a.value, h.year ?? 'Career'].join(' · ')))
     const seasons = completed.filter(s => s.rows.some(r => r.managerId === manager.id))
-    const bestSeason = [...entries].sort((a, b) => a.finish - b.finish)[0]
+    const bestSeason = entries
+        .filter((entry) => completedYears.includes(entry.year))
+        .sort((a, b) => a.finish - b.finish)[0]
     const topScoringSeason = [...entries].sort(
         (a, b) => b.pointsFor - a.pointsFor
     )[0]
@@ -118,7 +120,7 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                                   bestSeason.regularSeasonLosses,
                                   bestSeason.regularSeasonTies
                               )} regular-season record.`
-                            : 'No seasons logged.'}
+                            : 'No completed seasons logged.'}
                     </p>
                 </div>
                 <div className="manager-insight-card">
@@ -266,7 +268,9 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                                     )}
                                 </td>
                                 <td className="num" data-label="Finish">
-                                    {entry.finish}
+                                    {completedYears.includes(entry.year)
+                                        ? entry.finish
+                                        : '—'}
                                 </td>
                                 <td className="num" data-label="Record">
                                     {formatRecord(

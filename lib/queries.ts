@@ -127,16 +127,28 @@ export async function getManagerProfile(slug: string) {
         ...row.entry,
         year: row.year,
     }))
+    const completedYears = await getCompletedSeasonYears()
 
     return {
         manager,
         entries,
+        completedYears,
         stats: computeManagerCareerStats(
             manager.id,
             entries,
-            manager.currentTeamName
+            manager.currentTeamName,
+            completedYears
         ),
     }
+}
+
+export async function getCompletedSeasonYears() {
+    const rows = await db
+        .selectDistinct({ year: seasons.year })
+        .from(seasonEntries)
+        .innerJoin(seasons, eq(seasonEntries.seasonId, seasons.id))
+        .where(eq(seasonEntries.championshipWon, true))
+    return rows.map((row) => row.year)
 }
 
 export async function getAllSeasonYears() {

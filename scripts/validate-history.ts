@@ -15,7 +15,7 @@ import {
     parseHeadToHeadRecord,
     validateHeadToHeadData,
 } from '@/lib/head-to-head'
-import { computeManagerCareerStats } from '@/lib/stats'
+import { computeManagerCareerStats, sortByRecord, type ManagerSeasonView } from '@/lib/stats'
 
 function validateKeepers() {
     assert.equal(
@@ -97,7 +97,7 @@ function validateHeadToHead() {
 }
 
 function validateStats() {
-    const stats = computeManagerCareerStats(1, [
+    const entries: ManagerSeasonView[] = [
         {
             id: 1,
             seasonId: 1,
@@ -150,7 +150,22 @@ function validateStats() {
             championshipWon: false,
             year: 2024,
         },
-    ])
+    ]
+    const stats = computeManagerCareerStats(1, entries)
+    const unfinished = computeManagerCareerStats(1, entries, null, [2024])
+    assert.equal(unfinished.bestFinish, 5)
+    assert.equal(unfinished.avgFinish, 5)
+    assert.equal(unfinished.seasons, 2)
+
+    const row = (id: number, wins: number, pointsFor: number) => ({
+        ...entries[1], id, pointsFor,
+        regularSeasonWins: wins, regularSeasonLosses: 14 - wins,
+    })
+    assert.deepEqual(
+        sortByRecord([row(1, 5, 1655), row(2, 9, 1668), row(3, 9, 1862)])
+            .map((entry) => entry.id),
+        [3, 2, 1]
+    )
 
     assert.equal(stats.championships, 1)
     assert.equal(stats.playoffWins, 2)

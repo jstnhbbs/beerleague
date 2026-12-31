@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSeasonStandings } from '@/lib/queries'
+import { sortByRecord } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
 import '../../almanac.css'
 
@@ -16,10 +17,12 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
     const year = Number(params.year)
     if (!Number.isFinite(year)) notFound()
 
-    const standings = await getSeasonStandings(year)
-    if (standings.length === 0) notFound()
+    const entries = await getSeasonStandings(year)
+    if (entries.length === 0) notFound()
 
-    const champion = standings.find((row) => row.championshipWon)
+    const champion = entries.find((row) => row.championshipWon)
+    // Finishes are placeholders until a champion is recorded.
+    const standings = champion ? entries : sortByRecord(entries)
     const topScorer = [...standings].sort((a, b) => b.pointsFor - a.pointsFor)[0]
     const toughestSchedule = [...standings].sort(
         (a, b) => b.pointsAgainst - a.pointsAgainst
@@ -31,18 +34,21 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
     return (
         <div className="container">
             <header className="almanac-hero">
-                <p className="almanac-eyebrow">Final Standings</p>
+                <p className="almanac-eyebrow">
+                    {champion ? 'Final Standings' : 'Season in Progress'}
+                </p>
                 <h1 className="almanac-title">{year} Season</h1>
                 <p className="almanac-subtitle">
-                    Champions highlighted in gold. Playoff teams marked with a
-                    star.
+                    {champion
+                        ? 'Champions highlighted in gold. Playoff teams marked with a star.'
+                        : 'No champion yet. Sorted by regular-season record, then points for.'}
                 </p>
             </header>
 
             <div className="almanac-stat-strip">
                 <div className="almanac-stat">
                     <div className="almanac-stat-value">
-                        {champion?.teamName ?? '—'}
+                        {champion?.teamName ?? 'TBD'}
                     </div>
                     <div className="almanac-stat-label">
                         Champion{champion ? ` · ${champion.managerName}` : ''}
@@ -73,7 +79,7 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                 </div>
             </div>
 
-            {playoffTeams.length > 0 && (
+            {champion && playoffTeams.length > 0 && (
                 <>
                     <h2 className="almanac-section-title">Playoff Snapshot</h2>
                     <div className="almanac-table-wrap season-playoff-table-wrap">
@@ -149,12 +155,14 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                 </>
             )}
 
-            <h2 className="almanac-section-title">Final Standings</h2>
+            <h2 className="almanac-section-title">
+                {champion ? 'Final Standings' : 'Current Standings'}
+            </h2>
             <div className="almanac-table-wrap">
                 <table className="almanac-table">
                     <thead>
                         <tr>
-                            <th>Finish</th>
+                            <th>{champion ? 'Finish' : 'Rank'}</th>
                             <th>Team</th>
                             <th>Manager</th>
                             <th>Record</th>
@@ -165,16 +173,16 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                         </tr>
                     </thead>
                     <tbody>
-                        {standings.map((row) => (
+                        {standings.map((row, index) => (
                             <tr
                                 key={row.id}
                                 className={
                                     row.championshipWon ? 'champion-row' : ''
                                 }
                             >
-                                <td className="rank-cell num" data-label="Finish">
+                                <td className="rank-cell num" data-label={champion ? 'Finish' : 'Rank'}>
                                     {row.playoffAppearance ? '*' : ''}
-                                    {row.finish}
+                                    {champion ? row.finish : index + 1}
                                 </td>
                                 <td
                                     className="almanac-row-title"

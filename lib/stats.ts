@@ -37,7 +37,8 @@ export interface ManagerSeasonView extends SeasonEntry {
 export function computeManagerCareerStats(
     managerId: number,
     entries: ManagerSeasonView[],
-    currentTeamName?: string | null
+    currentTeamName?: string | null,
+    completedYears?: number[]
 ): ManagerCareerStats {
     const sorted = [...entries].sort((a, b) => b.year - a.year)
 
@@ -75,7 +76,10 @@ export function computeManagerCareerStats(
         .map((e) => e.powerRating)
         .filter((value): value is number => value !== null)
 
-    const finishes = entries.map((e) => e.finish)
+    // A season's finishes are placeholders until its champion is recorded.
+    const finishes = entries
+        .filter((e) => !completedYears || completedYears.includes(e.year))
+        .map((e) => e.finish)
 
     const tenWinSeasons = entries.filter(
         (e) => e.regularSeasonWins >= 10
@@ -125,6 +129,26 @@ export function computeManagerCareerStats(
         currentTeamName:
             currentTeamName ?? sorted[0]?.teamName ?? null,
     }
+}
+
+export function sortByRecord<
+    T extends Pick<
+        SeasonEntry,
+        | 'regularSeasonWins'
+        | 'regularSeasonLosses'
+        | 'regularSeasonTies'
+        | 'pointsFor'
+    >,
+>(rows: T[]): T[] {
+    const pct = (row: T) =>
+        winPct(
+            row.regularSeasonWins,
+            row.regularSeasonLosses,
+            row.regularSeasonTies
+        )
+    return [...rows].sort(
+        (a, b) => pct(b) - pct(a) || b.pointsFor - a.pointsFor
+    )
 }
 
 export function rankManagers(

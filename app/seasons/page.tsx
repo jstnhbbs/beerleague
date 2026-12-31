@@ -1,11 +1,14 @@
 import Link from 'next/link'
-import { getAllSeasonYears } from '@/lib/queries'
+import { getAllSeasonYears, getCompletedSeasonYears } from '@/lib/queries'
 import '../almanac.css'
 
 export { dynamic } from '@/lib/db/route-config'
 
 export default async function SeasonsPage() {
-    const years = await getAllSeasonYears()
+    const [years, completedYears] = await Promise.all([
+        getAllSeasonYears(),
+        getCompletedSeasonYears(),
+    ])
 
     return (
         <div className="container">
@@ -13,7 +16,7 @@ export default async function SeasonsPage() {
                 <p className="almanac-eyebrow">Year by Year</p>
                 <h1 className="almanac-title">Season Standings</h1>
                 <p className="almanac-subtitle">
-                    Browse final standings for every season in league history.
+                    Browse standings for every season in league history.
                 </p>
             </header>
 
@@ -25,7 +28,11 @@ export default async function SeasonsPage() {
                         className="almanac-card"
                     >
                         <h2>{year} Season</h2>
-                        <p>View final standings, records, and point totals.</p>
+                        <p>
+                            {completedYears.includes(year)
+                                ? 'View final standings, records, and point totals.'
+                                : 'In progress. View current records and point totals.'}
+                        </p>
                     </Link>
                 ))}
             </div>
