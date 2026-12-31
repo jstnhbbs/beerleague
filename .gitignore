@@ -39,3 +39,4 @@ local.db
 local.db-*
 drizzle/meta
 .env
+/.espn-backups/

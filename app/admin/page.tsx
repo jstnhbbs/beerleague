@@ -39,6 +39,10 @@ export default async function AdminPage() {
                     <section className="admin-hub-section">
                         <h2 className="almanac-section-title">Season Data</h2>
                         <div className="almanac-grid">
+                            <Link href="/admin/espn" className="almanac-card">
+                                <h2>ESPN Sync</h2>
+                                <p>Preview weekly scores, manager assignments and standings changes.</p>
+                            </Link>
                             <Link
                                 href="/admin/seasons/new"
                                 className="almanac-card"

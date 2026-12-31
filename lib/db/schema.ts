@@ -55,6 +55,20 @@ export const seasonEntries = sqliteTable(
     })
 )
 
+export const matchups = sqliteTable('matchups', {
+    seasonId: integer('season_id').notNull().references(() => seasons.id),
+    espnId: integer('espn_id').notNull(),
+    week: integer('week').notNull(),
+    tier: text('tier').notNull(),
+    homeId: integer('home_id').notNull().references(() => managers.id),
+    awayId: integer('away_id').notNull().references(() => managers.id),
+    homePoints: real('home_points'),
+    awayPoints: real('away_points'),
+    result: text('result').notNull(),
+}, table => ({
+    seasonGame: unique().on(table.seasonId, table.espnId),
+}))
+
 export const dues = sqliteTable(
     'dues',
     {

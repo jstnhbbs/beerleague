@@ -72,6 +72,30 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run seed:keepers` | Seed keeper tracker data |
 | `npm run db:studio` | Open Drizzle Studio |
 
+## ESPN review
+
+For league 991537, configure ESPN_SWID and ESPN_S2 in the server environment only.
+Keep the braces around SWID and the encoded cookie value intact. Restart the dev
+server after changes. Signed-in admins can preview one season at /admin/espn.
+No save action is exposed. The preview requires existing season entries and
+reviewed team assignments in lib/espn.ts (2015 through 2026).
+
+Run `npm run espn:rehearse` to test all years against a temporary local copy.
+This reads season history and table definitions from the configured database.
+The rehearsal excludes byes, retains undecided games with null scores, and
+checks that repeating the preview produces no changes. It leaves existing
+team names, playoff results, finishes and power ratings alone. Regular-season
+changes adjust overall records by the same difference.
+
+Run `npm run espn:sync` for a read-only summary. Differences from the
+original screenshot matrix are historical comparisons, not pending changes.
+Use `npm run espn:sync -- --apply` to back up the affected data under
+`.espn-backups/`, apply the 12 reviewed seasons in a transaction and verify.
+Head-to-head and manager profiles count all decided games including
+consolation games, using ESPN's winner for postseason tiebreakers.
+The deployment build runs db:push. ESPN credentials are only needed for
+the admin preview and sync commands.
+
 ## Deployment (Vercel)
 
 This app is deployed on Vercel. GitHub Pages is no longer used.

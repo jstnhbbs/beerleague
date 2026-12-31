@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { managerFor, planSeason } from '@/lib/espn'
 import { buildHistory } from '@/lib/history'
 import {
     calculateSacrificeRound,
@@ -8,6 +9,7 @@ import {
     resolveRoundKept,
 } from '@/lib/keepers'
 import {
+    buildMatrix,
     getHeadToHeadRecord,
     getManagerHeadToHeadSummary,
     parseHeadToHeadRecord,
@@ -69,6 +71,11 @@ function validateKeepers() {
 }
 
 function validateHeadToHead() {
+    const live = buildMatrix(['A', 'B'], ['HOME', 'TIE', 'UNDECIDED'].map(result =>
+        ({ homeId: 2, awayId: 1, result })), new Map([[1, 'A'], [2, 'B']]))
+    assert.deepEqual(live.map(r => r.records), [['-', '0-1-1'], ['1-0-1', '-']])
+
+    // Regression checks for the original 2015-25 screenshot archive.
     const errors = validateHeadToHeadData()
     assert.deepEqual(errors, [])
 
@@ -180,6 +187,15 @@ function validateSeasonHistory() {
 }
 
 validateSeasonHistory()
+assert.equal(managerFor(2023, 3), 'Gregory Davis')
+assert.equal(managerFor(2024, 3), 'Price Bahcall')
+assert.equal(managerFor(2022, 5), 'Justin Hobbs')
+assert.equal(managerFor(2016, 8), 'Logan Sartain')
+assert.equal(managerFor(2026, 7), 'Blade Healey')
+assert.equal(managerFor(2027, 7), undefined)
+assert.throws(() => planSeason(2026, {
+    id: 991537, seasonId: 2025, teams: [], schedule: [],
+}, []), /Unexpected league or year/)
 validateKeepers()
 validateHeadToHead()
 validateStats()

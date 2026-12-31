@@ -15,6 +15,28 @@ import {
     type ManagerSeasonView,
 } from '@/lib/stats'
 
+import { buildMatrix } from './head-to-head'
+import { matchups } from './db/schema'
+
+export async function getMatchupHistory() {
+    const [owners, games] = await Promise.all([
+        getAllManagers(),
+        db.select({
+            homeId: matchups.homeId, awayId: matchups.awayId,
+            result: matchups.result, year: seasons.year,
+        }).from(matchups).innerJoin(seasons, eq(matchups.seasonId, seasons.id)),
+    ])
+    const ids = new Set(games.flatMap(g => [g.homeId, g.awayId]))
+    const names = new Map(owners.filter(o => ids.has(o.id)).map(o => [o.id, o.name]))
+    const sortedManagers = [...names.values()].sort((a, b) => a.localeCompare(b))
+    return {
+        sortedManagers,
+        sortedMatrix: buildMatrix(sortedManagers, games, names),
+        count: games.filter(g => g.result !== 'UNDECIDED').length,
+        years: [...new Set(games.map(g => g.year))].sort(),
+    }
+}
+
 export async function getAllManagers() {
     return db.select().from(managers).orderBy(asc(managers.name))
 }

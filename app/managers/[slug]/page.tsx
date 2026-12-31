@@ -4,7 +4,7 @@ import {
     getManagerHeadToHeadRows,
     getManagerHeadToHeadSummary,
 } from '@/lib/head-to-head'
-import { getHistory, getManagerProfile } from '@/lib/queries'
+import { getHistory, getManagerProfile, getMatchupHistory } from '@/lib/queries'
 import { buildHistory } from '@/lib/history'
 import { formatCareerRecord, formatCareerWinPct } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
@@ -35,8 +35,10 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
     const toughestScheduleSeason = [...entries].sort(
         (a, b) => b.pointsAgainst - a.pointsAgainst
     )[0]
-    const h2hSummary = getManagerHeadToHeadSummary(manager.name)
-    const rivalryRows = getManagerHeadToHeadRows(manager.name)
+    const { sortedMatrix } = await getMatchupHistory()
+    const opponents = getManagerHeadToHeadRows(manager.name, sortedMatrix)
+    const h2hSummary = getManagerHeadToHeadSummary(manager.name, opponents)
+    const rivalryRows = opponents
         .filter((matchup) => matchup.games > 0)
         .sort((a, b) => b.games - a.games || b.wins - a.wins)
         .slice(0, 6)

@@ -1,19 +1,11 @@
-import {
-    headToHeadManagers,
-    headToHeadSeasonCounts,
-    headToHeadSourceGameCount,
-    getSortedHeadToHeadManagers,
-    getSortedHeadToHeadMatrix,
-} from '@/lib/head-to-head'
+import { getMatchupHistory } from '@/lib/queries'
 import HeadToHeadSelector from './HeadToHeadSelector'
 import '../almanac.css'
 
 export { dynamic } from '@/lib/db/route-config'
 
-export default function HeadToHeadPage() {
-    const seasons = Object.entries(headToHeadSeasonCounts)
-    const sortedManagers = getSortedHeadToHeadManagers()
-    const sortedMatrix = getSortedHeadToHeadMatrix()
+export default async function HeadToHeadPage() {
+    const { sortedManagers, sortedMatrix, count, years } = await getMatchupHistory()
 
     return (
         <div className="container">
@@ -21,27 +13,26 @@ export default function HeadToHeadPage() {
                 <p className="almanac-eyebrow">Manager Matchups</p>
                 <h1 className="almanac-title">Head-to-Head Records</h1>
                 <p className="almanac-subtitle">
-                    Cumulative manager records built from 2015-2025 league
-                    schedule history.
+                    Completed regular-season, playoff and consolation games.
                 </p>
             </header>
 
             <div className="almanac-stat-strip">
                 <div className="almanac-stat">
                     <div className="almanac-stat-value">
-                        {headToHeadManagers.length}
+                        {sortedManagers.length}
                     </div>
                     <div className="almanac-stat-label">Managers</div>
                 </div>
                 <div className="almanac-stat">
                     <div className="almanac-stat-value">
-                        {headToHeadSourceGameCount}
+                        {count}
                     </div>
                     <div className="almanac-stat-label">Games Logged</div>
                 </div>
                 <div className="almanac-stat">
                     <div className="almanac-stat-value">
-                        {seasons.at(0)?.[0]}-{seasons.at(-1)?.[0]}
+                        {years[0]}-{years.at(-1)}
                     </div>
                     <div className="almanac-stat-label">Seasons</div>
                 </div>

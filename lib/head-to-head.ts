@@ -106,11 +106,31 @@ function matchupSortValue(matchup: HeadToHeadMatchupRow): number {
     return matchup.winPct * 1000 + matchup.wins - matchup.losses
 }
 
+export function buildMatrix(managers: string[], games: {
+    homeId: number; awayId: number; result: string
+}[], names: Map<number, string>) {
+    const counts = managers.map(() => managers.map(() => [0, 0, 0]))
+    for (const game of games) {
+        if (game.result === 'UNDECIDED') continue
+        const home = managers.indexOf(names.get(game.homeId) ?? '')
+        const away = managers.indexOf(names.get(game.awayId) ?? '')
+        if (home < 0 || away < 0 || home === away) throw new Error('Unmapped matchup')
+        const result = ['HOME', 'AWAY', 'TIE'].indexOf(game.result)
+        if (result < 0) throw new Error('Invalid matchup result')
+        counts[home][away][result]++
+        counts[away][home][result === 2 ? 2 : 1 - result]++
+    }
+    return managers.map((manager, i) => ({
+        manager,
+        records: counts[i].map(([w, l, t], j) => i === j ? '-' : formatRecord(w, l, t)),
+    }))
+}
+
 export function getManagerHeadToHeadRows(
-    manager: string
+    manager: string,
+    matrix = getSortedHeadToHeadMatrix()
 ): HeadToHeadMatchupRow[] {
-    const sortedManagers = getSortedHeadToHeadManagers()
-    const matrix = getSortedHeadToHeadMatrix()
+    const sortedManagers = matrix.map(row => row.manager)
     const selectedRow = matrix.find((row) => row.manager === manager)
     if (!selectedRow) return []
 
@@ -127,9 +147,9 @@ export function getManagerHeadToHeadRows(
 }
 
 export function getManagerHeadToHeadSummary(
-    manager: string
+    manager: string,
+    matchups = getManagerHeadToHeadRows(manager)
 ): HeadToHeadSummary | null {
-    const matchups = getManagerHeadToHeadRows(manager)
     if (matchups.length === 0) return null
 
     const totals = matchups.reduce(
