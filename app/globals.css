@@ -13,6 +13,7 @@ html {
 
 html,
 body {
+    font-family: 'Roboto Variable', Arial, sans-serif;
     max-width: 100vw;
     overflow-x: hidden;
 }

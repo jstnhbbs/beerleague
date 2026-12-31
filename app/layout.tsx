@@ -1,17 +1,9 @@
 import type { Metadata } from 'next'
-import { Roboto } from 'next/font/google'
+import '@fontsource-variable/roboto/wght.css'
+import '@fontsource-variable/roboto/wght-italic.css'
 import './globals.css'
 import AppNavigation from '@/components/AppNavigation'
 import { ThemeProvider } from '@/components/ThemeProvider'
-
-const roboto = Roboto({
-    weight: ['300', '400', '500', '700'],
-    style: ['normal', 'italic'],
-    subsets: ['latin'],
-    display: 'swap',
-    preload: false,
-    adjustFontFallback: true,
-})
 
 export const metadata: Metadata = {
     title: 'Beer League Almanac',
@@ -25,7 +17,7 @@ export default function RootLayout({
 }) {
     return (
         <html lang="en" suppressHydrationWarning>
-            <body className={roboto.className} suppressHydrationWarning>
+            <body suppressHydrationWarning>
                 <script
                     dangerouslySetInnerHTML={{
                         __html: `
