@@ -49,21 +49,28 @@ export function managerFor(year: number, id: number) {
     return slots[id]
 }
 
-export async function fetchLeague(year: number): Promise<League> {
+export async function espnGet(year: number, views: string[],
+    params: Record<string, string> = {}, filter?: object): Promise<any> {
     const { ESPN_SWID, ESPN_S2, ESPN_LEAGUE_ID = '991537' } = process.env
     if (!ESPN_SWID || !ESPN_S2) throw new Error('ESPN credentials are missing on the server.')
     if (ESPN_LEAGUE_ID !== '991537') throw new Error('Manager mapping only covers Beer League.')
     const path = year < 2018 ? 'leagueHistory/991537?seasonId=' + year :
         'seasons/' + year + '/segments/0/leagues/991537'
     const url = new URL('https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/' + path)
-    for (const view of ['mTeam', 'mMatchupScore']) url.searchParams.append('view', view)
+    for (const view of views) url.searchParams.append('view', view)
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
     const response = await fetch(url, {
-        headers: { Cookie: 'espn_s2=' + ESPN_S2 + '; SWID=' + ESPN_SWID },
+        headers: { Cookie: 'espn_s2=' + ESPN_S2 + '; SWID=' + ESPN_SWID,
+            ...(filter && { 'X-Fantasy-Filter': JSON.stringify(filter) }) },
         redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000),
     })
     if (!response.ok) throw new Error('ESPN request failed (' + response.status + '). Check the session.')
     const data = await response.json()
     return Array.isArray(data) ? data[0] : data
+}
+
+export async function fetchLeague(year: number): Promise<League> {
+    return espnGet(year, ['mTeam', 'mMatchupScore'])
 }
 
 function ensure(ok: unknown, message: string): asserts ok {

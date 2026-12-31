@@ -112,28 +112,22 @@ main {
     border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 
-header a,
-header button,
-header nav a,
-header nav button {
+.navbar a,
+.navbar button {
     color: var(--header-fg) !important;
 }
 
-header a:hover,
-header button:hover,
-header nav a:hover,
-header nav button:hover {
+.navbar a:hover,
+.navbar button:hover {
     color: var(--accent) !important;
 }
 
-header nav a.active,
-header a.active {
+.navbar a.active {
     background: color-mix(in srgb, var(--accent) 25%, transparent) !important;
     color: var(--accent) !important;
 }
 
-[data-theme='dark'] header nav a.active,
-[data-theme='dark'] header a.active {
+[data-theme='dark'] .navbar a.active {
     background: color-mix(in srgb, var(--accent) 20%, transparent) !important;
     color: var(--accent) !important;
 }

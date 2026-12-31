@@ -87,6 +87,8 @@ export default async function KeepersPage() {
                 </table>
             </div>
 
+            <p><Link href="/drafts?view=keepers" className="text-link">See how each keeper paid off</Link></p>
+
             <section className="keepers-rules">
                 <div className="keepers-rules-heading">
                     <h2 className="keepers-rules-title">Keeper Rules</h2>

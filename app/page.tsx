@@ -82,6 +82,10 @@ export default async function Home() {
                         history.
                     </p>
                 </Link>
+                <Link href="/compare" className="almanac-card">
+                    <h2>Compare Managers</h2>
+                    <p>Any two managers, every meeting, with scores, streaks and playoff history.</p>
+                </Link>
                 <Link href="/seasons" className="almanac-card">
                     <h2>Season Standings</h2>
                     <p>
@@ -95,6 +99,18 @@ export default async function Home() {
                         Every title run from 2015 to present — the champions,
                         teams, and season stats.
                     </p>
+                </Link>
+                <Link href="/luck" className="almanac-card">
+                    <h2>Luck &amp; Schedule</h2>
+                    <p>Who earned their record, and who had the schedule to thank.</p>
+                </Link>
+                <Link href="/drafts" className="almanac-card">
+                    <h2>Drafts</h2>
+                    <p>Every pick since 2015, with grades, steals, busts and keeper value.</p>
+                </Link>
+                <Link href="/transactions" className="almanac-card">
+                    <h2>Transactions</h2>
+                    <p>The best waiver pickups, every trade and who won it.</p>
                 </Link>
                 <Link href="/keepers" className="almanac-card">
                     <h2>Keepers</h2>

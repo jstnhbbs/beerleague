@@ -66,7 +66,10 @@ async function getSeasonEntriesWithYear() {
 }
 
 export async function getManagerRankings() {
-    const rows = await getSeasonEntriesWithYear()
+    const [rows, completedYears] = await Promise.all([
+        getSeasonEntriesWithYear(),
+        getCompletedSeasonYears(),
+    ])
     const byManager = new Map<
         number,
         {
@@ -95,7 +98,8 @@ export async function getManagerRankings() {
             stats: computeManagerCareerStats(
                 managerId,
                 value.entries,
-                value.currentTeamName
+                value.currentTeamName,
+                completedYears
             ),
         }))
     )

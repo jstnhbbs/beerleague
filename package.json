@@ -8,6 +8,7 @@
     "test": "tsx scripts/validate-history.ts",
     "espn:rehearse": "tsx scripts/rehearse-espn.ts",
     "espn:sync": "tsx scripts/sync-espn.ts",
+    "espn:details": "tsx scripts/sync-espn-details.ts",
     "vercel-build": "npm run migrate:dues && npm run migrate:admin-sessions && npm run db:push && next build",
     "start": "next start",
     "lint": "next lint",

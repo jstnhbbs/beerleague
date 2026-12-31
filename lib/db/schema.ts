@@ -69,6 +69,39 @@ export const matchups = sqliteTable('matchups', {
     seasonGame: unique().on(table.seasonId, table.espnId),
 }))
 
+export const players = sqliteTable('players', {
+    id: integer('id').primaryKey(),
+    name: text('name').notNull(),
+    position: text('position').notNull(),
+})
+
+export const draftPicks = sqliteTable('draft_picks', {
+    seasonId: integer('season_id').notNull().references(() => seasons.id),
+    overall: integer('overall').notNull(),
+    round: integer('round').notNull(),
+    managerId: integer('manager_id').notNull().references(() => managers.id),
+    playerId: integer('player_id').notNull().references(() => players.id),
+    keeper: integer('keeper', { mode: 'boolean' }).notNull(),
+    points: real('points'),
+}, table => ({
+    seasonPick: unique().on(table.seasonId, table.overall),
+}))
+
+export const moves = sqliteTable('moves', {
+    seasonId: integer('season_id').notNull().references(() => seasons.id),
+    week: integer('week').notNull(),
+    type: text('type').notNull(),
+    managerId: integer('manager_id').notNull().references(() => managers.id),
+    fromManagerId: integer('from_manager_id').references(() => managers.id),
+    playerId: integer('player_id').notNull().references(() => players.id),
+    weeks: integer('weeks').notNull(),
+    starts: integer('starts').notNull(),
+    points: real('points').notNull(),
+    startedPoints: real('started_points').notNull(),
+}, table => ({
+    seasonMove: unique().on(table.seasonId, table.week, table.managerId, table.playerId),
+}))
+
 export const dues = sqliteTable(
     'dues',
     {

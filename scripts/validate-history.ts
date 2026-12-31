@@ -15,6 +15,8 @@ import {
     parseHeadToHeadRecord,
     validateHeadToHeadData,
 } from '@/lib/head-to-head'
+import { buildBracket, buildLuck, careerLuck, compareManagers, gradeDraft, scorePicks, type Game } from '@/lib/analysis'
+import { planMoves } from '@/lib/espn-details'
 import { computeManagerCareerStats, sortByRecord, type ManagerSeasonView } from '@/lib/stats'
 
 function validateKeepers() {
@@ -201,6 +203,67 @@ function validateSeasonHistory() {
     assert.equal(history.records.find(a => a.title === 'Consecutive titles')?.value, '2')
 }
 
+function validateAnalysis() {
+    const game = (week: number, homeId: number, awayId: number, homePoints: number | null, awayPoints: number | null,
+        tier = 'NONE', year = 2025): Game => ({ year, week, tier, homeId, awayId, homePoints, awayPoints,
+        result: homePoints === null || awayPoints === null ? 'UNDECIDED'
+            : homePoints === awayPoints ? 'TIE' : homePoints > awayPoints ? 'HOME' : 'AWAY' })
+
+    // Second-highest score of the week still loses: all-play 2-1, so 0.67 expected wins.
+    const luck = buildLuck([game(1, 1, 2, 120, 110), game(1, 3, 4, 90, 80), game(2, 1, 2, null, null)])
+    const unlucky = luck.find(r => r.managerId === 2)!
+    assert.deepEqual([unlucky.wins, unlucky.losses, unlucky.allWins, unlucky.allLosses], [0, 1, 2, 1])
+    assert.ok(Math.abs(unlucky.luck + 2 / 3) < 1e-9)
+    assert.ok(Math.abs(unlucky.schedule - (120 - 290 / 3)) < 1e-9)
+    assert.ok(Math.abs(luck.reduce((n, r) => n + r.luck, 0)) < 1e-9)
+    assert.equal(careerLuck(luck).length, 4)
+
+    const w = 'WINNERS_BRACKET', c = 'WINNERS_CONSOLATION_LADDER'
+    const playoffs = [game(13, 3, 6, 100, 90, w), game(13, 4, 5, 80, 90, w),
+        game(14, 1, 5, 100, 90, w), game(14, 2, 3, 80, 90, w), game(15, 5, 2, 70, 60, c), game(15, 3, 1, 101, 99, w)]
+    const bracket = buildBracket(playoffs)!
+    assert.deepEqual(bracket.rounds.map(r => [r.name, r.slots.length]), [['Quarterfinals', 4], ['Semifinals', 2], ['Championship', 1]])
+    assert.deepEqual(bracket.rounds[0].slots.map(s => 'bye' in s ? s.bye : s.game.awayId), [2, 6, 1, 5])
+    assert.equal(bracket.champion, 3)
+    assert.equal(bracket.third?.homeId, 5)
+    assert.equal(buildBracket([...playoffs.slice(0, -1), game(15, 3, 1, null, null, w)])!.champion, null)
+    assert.equal(buildBracket([game(1, 1, 2, 3, 4)]), null)
+
+    const series = compareManagers([game(3, 2, 1, 100, 90), game(1, 1, 2, 100, 50), game(2, 1, 2, 80, 79),
+        game(9, 1, 3, 200, 1), game(16, 1, 2, 90, 95, w)], 1, 2)
+    assert.deepEqual([series.wins[1], series.wins[2], series.meetings.length], [2, 2, 4])
+    assert.deepEqual(series.streak, { manager: 2, length: 2 })
+    assert.equal(series.biggest[1]?.margin, 50)
+    assert.equal(series.closest?.margin, 1)
+    assert.deepEqual([series.playoffs[1], series.playoffs[2]], [0, 1])
+
+    const pick = (overall: number, round: number, position: string, points: number, keeper = false) => ({
+        year: 2025, overall, round, managerId: overall % 2, managerName: '', managerSlug: '', playerId: overall,
+        player: '', position, points, keeper })
+    // Quarterbacks score more, so a typical one must not outrank a standout running back.
+    const scored = scorePicks([pick(1, 1, 'QB', 300), pick(2, 1, 'RB', 200), pick(3, 2, 'QB', 300), pick(4, 2, 'RB', 100),
+        pick(5, 2, 'RB', 90, true)])
+    assert.ok(scored[1].value > scored[0].value)
+    assert.equal(scored[0].value + scored[1].value, 0)
+    assert.equal(scored[4].roundPoints, 200)
+    assert.equal(gradeDraft(scored).reduce((n, g) => n + g.picks, 0), 4)
+
+    const roster = (rows: [number, number, number, boolean?][]) => new Map(rows.map(([player, team, points, started = true]) =>
+        [player, { team, points, started }]))
+    // 10: added wk1 by team 1, traded to 2 in wk2. 20: traded back. 30: added by 1 and flipped to 2 the same week.
+    const planned = planMoves(new Map([
+        [1, roster([[10, 1, 5], [20, 2, 7]])],
+        [2, roster([[10, 2, 9], [20, 1, 4, false], [30, 2, 3]])],
+        [3, roster([[10, 2, 8], [30, 2, 50]])],
+    ]), [{ week: 1, team: 1, playerId: 10, type: 'WAIVER' }, { week: 2, team: 1, playerId: 30, type: 'FREE_AGENT' }], 2)
+    const moved = (player: number, team: number) => planned.find(m => m.playerId === player && m.team === team)!
+    assert.equal(planned.length, 5)
+    assert.deepEqual([moved(10, 1).points, moved(10, 2).points], [5, 9])
+    assert.deepEqual([moved(20, 1).from, moved(20, 1).points, moved(20, 1).startedPoints], [2, 4, 0])
+    assert.deepEqual([moved(30, 2).type, moved(30, 2).from, moved(30, 1).weeks], ['TRADE', 1, 0])
+}
+
+validateAnalysis()
 validateSeasonHistory()
 assert.equal(managerFor(2023, 3), 'Gregory Davis')
 assert.equal(managerFor(2024, 3), 'Price Bahcall')

@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSeasonStandings } from '@/lib/queries'
+import { getGames } from '@/lib/analysis-queries'
 import { sortByRecord } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
+import Bracket from './Bracket'
 import '../../almanac.css'
 
 export { dynamic } from '@/lib/db/route-config'
@@ -17,7 +19,7 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
     const year = Number(params.year)
     if (!Number.isFinite(year)) notFound()
 
-    const entries = await getSeasonStandings(year)
+    const [entries, games] = await Promise.all([getSeasonStandings(year), getGames(year)])
     if (entries.length === 0) notFound()
 
     const champion = entries.find((row) => row.championshipWon)
@@ -79,6 +81,14 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                 </div>
             </div>
 
+            <Bracket
+                games={games}
+                names={new Map(entries.map((row) => [
+                    row.managerId,
+                    { name: row.managerName, slug: row.managerSlug },
+                ]))}
+            />
+
             {champion && playoffTeams.length > 0 && (
                 <>
                     <h2 className="almanac-section-title">Playoff Snapshot</h2>
@@ -86,7 +96,7 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                         <table className="almanac-table">
                             <thead>
                                 <tr>
-                                    <th>Seed</th>
+                                    <th>Finish</th>
                                     <th>Team</th>
                                     <th>Manager</th>
                                     <th>Playoff Record</th>
@@ -106,7 +116,7 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                                     >
                                         <td
                                             className="rank-cell num"
-                                            data-label="Seed"
+                                            data-label="Finish"
                                         >
                                             {row.finish}
                                         </td>

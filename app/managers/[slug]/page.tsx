@@ -207,7 +207,11 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                                             className="almanac-row-title"
                                             data-label="Opponent"
                                         >
-                                            {matchup.opponent}
+                                            <Link
+                                                href={`/compare?a=${manager.slug}&b=${history.find((row) => row.managerName === matchup.opponent)?.managerSlug}`}
+                                            >
+                                                {matchup.opponent}
+                                            </Link>
                                         </td>
                                         <td className="num" data-label="Record">
                                             {matchup.record}

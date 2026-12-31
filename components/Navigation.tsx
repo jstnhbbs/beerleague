@@ -10,9 +10,13 @@ import ThemeToggle from './ThemeToggle'
 const navItems = [
     { href: '/managers', label: 'Managers' },
     { href: '/head-to-head', label: 'H2H' },
+    { href: '/compare', label: 'Compare' },
     { href: '/seasons', label: 'Seasons' },
     { href: '/championships', label: 'Championships' },
     { href: '/history', label: 'League History' },
+    { href: '/luck', label: 'Luck & Schedule' },
+    { href: '/drafts', label: 'Drafts' },
+    { href: '/transactions', label: 'Transactions' },
     { href: '/dues', label: 'Dues' },
     { href: '/keepers', label: 'Keepers' },
     { href: '/rules', label: 'Rules' },

@@ -1,5 +1,6 @@
 import { getMatchupHistory } from '@/lib/queries'
 import HeadToHeadSelector from './HeadToHeadSelector'
+import Link from 'next/link'
 import '../almanac.css'
 
 export { dynamic } from '@/lib/db/route-config'
@@ -15,6 +16,7 @@ export default async function HeadToHeadPage() {
                 <p className="almanac-subtitle">
                     Completed regular-season, playoff and consolation games.
                 </p>
+                <Link className="text-link" href="/compare">Compare two managers</Link>
             </header>
 
             <div className="almanac-stat-strip">
