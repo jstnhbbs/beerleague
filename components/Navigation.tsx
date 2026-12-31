@@ -12,6 +12,7 @@ const navItems = [
     { href: '/head-to-head', label: 'H2H' },
     { href: '/seasons', label: 'Seasons' },
     { href: '/championships', label: 'Championships' },
+    { href: '/history', label: 'League History' },
     { href: '/dues', label: 'Dues' },
     { href: '/keepers', label: 'Keepers' },
     { href: '/rules', label: 'Rules' },

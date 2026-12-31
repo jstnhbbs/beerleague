@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import RecordSpotlight from './RecordSpotlight'
+import { buildHistory } from '@/lib/history'
 import { getAdminSession } from '@/lib/auth'
 import { getLeagueSummary } from '@/lib/queries'
 import './almanac.css'
@@ -11,6 +13,12 @@ export default async function Home() {
         getAdminSession(),
     ])
 
+    const { records, single } = buildHistory(summary.history)
+    const highlights = [...records, ...single].map(a =>
+        a.title + ' · ' + a.value + ' · ' + a.holders.map(h =>
+            h.managerName + (h.year ? ' (' + h.year + ')' : '')
+        ).join(', ')
+    )
     return (
         <div className="container">
             <header className="almanac-hero">
@@ -54,7 +62,12 @@ export default async function Home() {
                 )}
             </div>
 
+            <RecordSpotlight items={highlights} />
             <div className="almanac-grid">
+                <Link href="/history" className="almanac-card">
+                    <h2>League History</h2>
+                    <p>Career records, single-season leaders, annual awards and the league timeline.</p>
+                </Link>
                 <Link href="/managers" className="almanac-card">
                     <h2>Manager Rankings</h2>
                     <p>

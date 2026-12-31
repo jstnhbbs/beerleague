@@ -1,3 +1,29 @@
+.spotlight, .finish-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--border-light);
+}
+.spotlight, .franchise { margin-bottom: 2rem }
+.spotlight strong { flex: 1 1 20rem }
+.spotlight button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1.15rem;
+}
+.spotlight button:hover, .finish-line:hover { background: var(--card-bg) }
+.finish-line { color: inherit; text-decoration: none }
+.finish-line span:first-of-type { width: 5rem }
+.finish-line meter { width: 7rem; max-width: 30% }
+.franchise summary { cursor: pointer; font-weight: 600 }
+.franchise details { margin-bottom: 1rem; line-height: 1.7 }
+
 .almanac-hero {
     text-align: center;
     padding: 1rem 0 2rem;

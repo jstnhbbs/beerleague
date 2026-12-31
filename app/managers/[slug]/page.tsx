@@ -4,7 +4,8 @@ import {
     getManagerHeadToHeadRows,
     getManagerHeadToHeadSummary,
 } from '@/lib/head-to-head'
-import { getManagerProfile } from '@/lib/queries'
+import { getHistory, getManagerProfile } from '@/lib/queries'
+import { buildHistory } from '@/lib/history'
 import { formatCareerRecord, formatCareerWinPct } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
 import '../../almanac.css'
@@ -18,10 +19,15 @@ interface ManagerPageProps {
 }
 
 export default async function ManagerPage({ params }: ManagerPageProps) {
-    const profile = await getManagerProfile(params.slug)
+    const [profile, history] = await Promise.all([getManagerProfile(params.slug), getHistory()])
     if (!profile) notFound()
 
     const { manager, entries, stats } = profile
+    const { completed, records, single } = buildHistory(history)
+    const held = [...records, ...single].flatMap(a => a.holders
+        .filter(h => h.managerId === manager.id)
+        .map(h => [a.title, a.value, h.year ?? 'Career'].join(' · ')))
+    const seasons = completed.filter(s => s.rows.some(r => r.managerId === manager.id))
     const bestSeason = [...entries].sort((a, b) => a.finish - b.finish)[0]
     const topScoringSeason = [...entries].sort(
         (a, b) => b.pointsFor - a.pointsFor
@@ -157,6 +163,25 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                     </p>
                 </div>
             </section>
+
+            {!!seasons.length && <section className="franchise">
+                <h2 className="almanac-section-title">Trophy Cabinet</h2>
+                {held.length > 0 && <details open>
+                    <summary>League records held ({held.length})</summary>
+                    {held.map(label => <p key={label}><Link className="text-link" href="/history">{label}</Link></p>)}
+                </details>}
+                <h3>Final finishes and awards</h3>
+                {seasons.map(s => {
+                    const row = s.rows.find(r => r.managerId === manager.id)!
+                    const awards = s.awards.filter(a => a.title !== 'Last place' && a.holders.some(h => h.managerId === manager.id))
+                    return <Link key={s.year} className="finish-line" href={'/history?view=awards&year=' + s.year}>
+                        <strong>{s.year}</strong>
+                        <span>#{row.finish} of {s.rows.length}</span>
+                        <meter min={0} max={s.rows.length} value={s.rows.length + 1 - row.finish} aria-hidden="true" />
+                        <span>{awards.map(a => a.title).join(' · ')}</span>
+                    </Link>
+                })}
+            </section>}
 
             {rivalryRows.length > 0 && (
                 <>

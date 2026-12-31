@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { buildHistory } from '@/lib/history'
 import {
     calculateSacrificeRound,
     DEFAULT_WAIVER_ROUND,
@@ -151,6 +152,34 @@ function validateStats() {
     assert.equal(stats.currentTeamName, 'Test Team')
 }
 
+function validateSeasonHistory() {
+    function entry(year: number, managerId: number, finish: number) {
+        return {
+            year, managerId, finish, id: year * 10 + managerId, seasonId: year - 2000,
+            managerName: 'Manager ' + managerId, managerSlug: 'manager-' + managerId,
+            teamName: 'Team ' + year, championshipWon: finish === 1 && year < 2026,
+            pointsFor: year, pointsAgainst: year, moves: null, powerRating: null,
+            pointsForGameHigh: null, pointsForGameLow: null, gamesPlayed: 2,
+            wins: 1, losses: 1, ties: 0, regularSeasonWins: 1,
+            regularSeasonLosses: 1, regularSeasonTies: 0, playoffAppearance: true,
+            playoffBye: false, playoffWins: 0, playoffLosses: 0,
+        }
+    }
+    const history = buildHistory([
+        entry(2025, 1, 1), entry(2025, 2, 2), entry(2026, 1, 1),
+        entry(2023, 2, 1), entry(2024, 1, 1),
+    ])
+    assert.equal(history.completed.length, 3)
+    assert.equal(history.seasons[0].awards.length, 0)
+    const latest = history.completed[0]
+    assert.deepEqual(latest.returning.map(r => r.managerId), [2])
+    assert.equal(latest.newcomers.length, 0)
+    assert.equal(latest.changes[0].from, 'Team 2024')
+    assert.equal(history.single.find(a => a.title === 'Most points')?.holders.length, 2)
+    assert.equal(history.records.find(a => a.title === 'Consecutive titles')?.value, '2')
+}
+
+validateSeasonHistory()
 validateKeepers()
 validateHeadToHead()
 validateStats()

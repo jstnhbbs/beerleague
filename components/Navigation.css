@@ -42,6 +42,8 @@
 }
 
 .nav-links {
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
     display: none;
     align-items: stretch;
     background: var(--header-bg);

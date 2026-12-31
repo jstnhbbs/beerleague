@@ -226,15 +226,18 @@ export async function getSeasonStandings(year: number) {
     }))
 }
 
-export async function getChampionships() {
+export async function getHistory() {
     const rows = await getSeasonEntriesWithYear()
-    const entries = rows.map((row) => ({
+    return rows.map((row) => ({
         ...row.entry,
         year: row.year,
         managerName: row.managerName,
         managerSlug: row.managerSlug,
     }))
-    return buildChampionshipViews(entries)
+}
+
+export async function getChampionships() {
+    return buildChampionshipViews(await getHistory())
 }
 
 export async function getKeepersTracker() {
@@ -337,17 +340,17 @@ export async function getKeepersTracker() {
 }
 
 export async function getLeagueSummary() {
-    const [managerCount, seasonYears, championships] = await Promise.all([
+    const [managerCount, seasonYears, history] = await Promise.all([
         db.select().from(managers),
         getAllSeasonYears(),
-        getChampionships(),
+        getHistory(),
     ])
 
-    const latestChampion = championships.find(
-        (championship) => championship.year === seasonYears[0]
-    )
+    const championships = buildChampionshipViews(history)
+    const latestChampion = championships[0]
 
     return {
+        history,
         managerCount: managerCount.length,
         firstSeason: seasonYears.at(-1) ?? null,
         latestSeason: seasonYears[0] ?? null,
