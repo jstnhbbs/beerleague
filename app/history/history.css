@@ -1,7 +1,6 @@
 .history nav {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: .5rem;
     margin-top: 1rem;
 }
@@ -37,7 +36,7 @@
     top: .65em;
     width: 10px;
     height: 10px;
-    background: var(--accent);
+    background: var(--accent-fill);
     border-radius: 50%;
 }
 .milestone summary { cursor: pointer; color: var(--foreground-muted) }

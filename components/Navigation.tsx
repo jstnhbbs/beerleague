@@ -7,20 +7,28 @@ import type { AdminSession } from '@/lib/auth'
 import './Navigation.css'
 import ThemeToggle from './ThemeToggle'
 
-const navItems = [
-    { href: '/managers', label: 'Managers' },
-    { href: '/head-to-head', label: 'H2H' },
-    { href: '/compare', label: 'Compare' },
-    { href: '/seasons', label: 'Seasons' },
-    { href: '/championships', label: 'Championships' },
-    { href: '/history', label: 'League History' },
-    { href: '/luck', label: 'Luck & Schedule' },
-    { href: '/drafts', label: 'Drafts' },
-    { href: '/transactions', label: 'Transactions' },
-    { href: '/dues', label: 'Dues' },
-    { href: '/keepers', label: 'Keepers' },
-    { href: '/rules', label: 'Rules' },
-    { href: '/admin', label: 'Admin' },
+const navGroups = [
+    { label: 'The Hall', items: [
+        { href: '/championships', label: 'Championships' },
+        { href: '/history', label: 'League History' },
+        { href: '/seasons', label: 'Seasons' },
+        { href: '/managers', label: 'Managers' },
+    ] },
+    { label: 'Rivalries', items: [
+        { href: '/head-to-head', label: 'Head-to-Head' },
+        { href: '/compare', label: 'Compare' },
+        { href: '/luck', label: 'Luck & Schedule' },
+    ] },
+    { label: 'Front Office', items: [
+        { href: '/drafts', label: 'Drafts' },
+        { href: '/transactions', label: 'Transactions' },
+        { href: '/keepers', label: 'Keepers' },
+    ] },
+    { label: 'League', items: [
+        { href: '/dues', label: 'Dues' },
+        { href: '/rules', label: 'Rules' },
+        { href: '/admin', label: 'Admin' },
+    ] },
 ]
 
 function isActive(pathname: string, href: string): boolean {
@@ -41,14 +49,14 @@ export default function Navigation({ adminSession }: NavigationProps) {
     }, [pathname])
 
     return (
-        <header>
+        <header className="site-header">
             <nav className="navbar">
                 <div className="nav-container">
                     <Link
                         href="/"
                         className="nav-logo"
                     >
-                        Beer League Almanac
+                        Beer League <span>Almanac</span>
                     </Link>
 
                     <div className="nav-actions">
@@ -76,17 +84,24 @@ export default function Navigation({ adminSession }: NavigationProps) {
                         id="primary-navigation"
                         className={`nav-links ${menuOpen ? 'open' : ''}`}
                     >
-                        {navItems.map((item) => (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className={`nav-link ${
-                                    isActive(pathname, item.href) ? 'active' : ''
-                                }`}
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                {item.label}
-                            </Link>
+                        {navGroups.map((group) => (
+                            <div key={group.label} className="nav-group">
+                                <p>{group.label}</p>
+                                {group.items.map((item) => {
+                                    const active = isActive(pathname, item.href)
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            className={`nav-link ${active ? 'active' : ''}`}
+                                            aria-current={active ? 'page' : undefined}
+                                            onClick={() => setMenuOpen(false)}
+                                        >
+                                            {item.label}
+                                        </Link>
+                                    )
+                                })}
+                            </div>
                         ))}
                         {adminSession && (
                             <span className="nav-admin-badge nav-admin-badge-mobile">

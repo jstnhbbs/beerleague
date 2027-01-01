@@ -1,7 +1,6 @@
 .tabs {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: .25rem .5rem;
     margin-top: 1rem;
 }
@@ -54,9 +53,7 @@
 .bracket-round { flex: 1 0 190px; display: flex; flex-direction: column }
 .bracket-round h3 {
     color: var(--foreground-muted);
-    font-size: .8rem;
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    font-size: .9rem;
     margin-bottom: .75rem;
 }
 .bracket-games { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 1rem }
@@ -77,9 +74,9 @@
 }
 .bracket-team + .bracket-team { border-top: 1px solid var(--border-light) }
 [data-theme='dark'] .bracket-team + .bracket-team { border-color: rgba(255, 255, 255, .12) }
-.bracket-team.won { color: var(--foreground); font-weight: 700; background: color-mix(in srgb, var(--accent) 14%, transparent) }
+.bracket-team.won { color: var(--foreground); font-weight: 700; background: color-mix(in srgb, var(--accent-fill) 18%, transparent) }
 .bracket-third { max-width: 260px; margin-bottom: 2rem }
-.bracket-third h3 { font-size: .8rem; margin-bottom: .5rem; color: var(--foreground-muted); letter-spacing: .08em; text-transform: uppercase }
+.bracket-third h3 { font-size: .9rem; margin-bottom: .5rem; color: var(--foreground-muted) }
 
 .draft-round { border-bottom: 1px solid var(--border-light) }
 .draft-round summary { cursor: pointer; font-weight: 600; padding: .85rem 0 }

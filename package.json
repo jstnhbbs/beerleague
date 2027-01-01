@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@fontsource-variable/roboto": "6.0.1",
+    "@fontsource/young-serif": "^6.0.2",
     "@libsql/client": "^0.14.0",
     "drizzle-orm": "^0.38.3",
     "next": "14.2.0",

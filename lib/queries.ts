@@ -378,28 +378,17 @@ export async function getKeepersTracker() {
 }
 
 export async function getLeagueSummary() {
-    const [managerCount, seasonYears, history] = await Promise.all([
+    const [managerCount, history] = await Promise.all([
         db.select().from(managers),
-        getAllSeasonYears(),
         getHistory(),
     ])
 
     const championships = buildChampionshipViews(history)
-    const latestChampion = championships[0]
 
     return {
         history,
         managerCount: managerCount.length,
-        firstSeason: seasonYears.at(-1) ?? null,
-        latestSeason: seasonYears[0] ?? null,
-        championshipCount: championships.length,
-        latestChampion: latestChampion
-            ? {
-                  managerName: latestChampion.managerName,
-                  teamName: latestChampion.teamName,
-                  year: latestChampion.year,
-              }
-            : null,
+        championships,
     }
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import '@fontsource-variable/roboto/wght.css'
 import '@fontsource-variable/roboto/wght-italic.css'
+import '@fontsource/young-serif/400.css'
 import './globals.css'
 import AppNavigation from '@/components/AppNavigation'
 import { ThemeProvider } from '@/components/ThemeProvider'

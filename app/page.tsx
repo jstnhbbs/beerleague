@@ -19,48 +19,36 @@ export default async function Home() {
             h.managerName + (h.year ? ' (' + h.year + ')' : '')
         ).join(', ')
     )
+    const seasonCount = new Set(summary.history.map((row) => row.year)).size
     return (
         <div className="container">
-            <header className="almanac-hero">
-                <p className="almanac-eyebrow">EST. 2015</p>
-                <h1 className="almanac-title">Beer League Almanac</h1>
+            <header className="hall">
+                <p className="almanac-eyebrow">Est. 2015</p>
+                <h1>Beer League Almanac</h1>
                 <p className="almanac-subtitle">
-                    The complete interactive history of the league — managers,
-                    seasons, championships, and the stories behind every roster
-                    name.
+                    Every manager, season and championship, and the stories
+                    behind every roster name.
                 </p>
+                <ul className="hall-facts">
+                    <li><strong>{summary.managerCount}</strong> managers</li>
+                    <li><strong>{seasonCount}</strong> seasons</li>
+                    <li><strong>{summary.championships.length}</strong> championships</li>
+                </ul>
+                <ul className="banners" aria-label="Champions, newest first">
+                    {summary.championships.map((c, i) => (
+                        <li key={c.year}>
+                            <Link
+                                href={`/seasons/${c.year}`}
+                                className={i === 0 ? 'banner reigning' : 'banner'}
+                            >
+                                <b>{c.year}</b>
+                                <span>{c.managerName}</span>
+                                <small>{c.teamName}</small>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
             </header>
-
-            <div className="almanac-stat-strip">
-                <div className="almanac-stat">
-                    <div className="almanac-stat-value">{summary.managerCount}</div>
-                    <div className="almanac-stat-label">Managers</div>
-                </div>
-                <div className="almanac-stat">
-                    <div className="almanac-stat-value">
-                        {summary.firstSeason && summary.latestSeason
-                            ? `${summary.firstSeason}–${summary.latestSeason}`
-                            : '—'}
-                    </div>
-                    <div className="almanac-stat-label">Seasons Tracked</div>
-                </div>
-                <div className="almanac-stat">
-                    <div className="almanac-stat-value">
-                        {summary.championshipCount}
-                    </div>
-                    <div className="almanac-stat-label">Championships</div>
-                </div>
-                {summary.latestChampion && (
-                    <div className="almanac-stat">
-                        <div className="almanac-stat-value">
-                            {summary.latestChampion.teamName}
-                        </div>
-                        <div className="almanac-stat-label">
-                            Current Champion · {summary.latestChampion.managerName}
-                        </div>
-                    </div>
-                )}
-            </div>
 
             <RecordSpotlight items={highlights} />
             <div className="almanac-grid">

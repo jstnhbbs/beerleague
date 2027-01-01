@@ -14,8 +14,6 @@ html {
 html,
 body {
     font-family: 'Roboto Variable', Arial, sans-serif;
-    max-width: 100vw;
-    overflow-x: hidden;
 }
 
 body {
@@ -24,14 +22,10 @@ body {
     min-height: 100vh;
     overflow-wrap: break-word;
     overflow-wrap: anywhere;
-    background: #ffffff;
+    overflow-x: clip;
+    background: var(--background);
     color: var(--foreground);
     transition: background 0.3s ease, color 0.3s ease;
-}
-
-[data-theme='dark'] body {
-    background: #0a0a0a;
-    color: var(--foreground);
 }
 
 :focus {
@@ -44,22 +38,25 @@ body {
 }
 
 :root {
-    --background: #ffffff;
-    --foreground: #171717;
-    --foreground-muted: #525252;
-    --accent: #bc9645;
-    --accent-hover: #a6823b;
-    --border: #a3a3a3;
-    --border-light: #e5e5e5;
-    --card-bg: #ffffff;
-    --card-bg-dark: #171717;
-    --header-bg: #0a0a0a;
-    --header-fg: #fafafa;
-    --input-bg-dark: #262626;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-    --shadow-accent: 0 4px 14px rgba(188, 150, 69, 0.25);
-    --shadow-accent-dark: 0 4px 14px rgba(188, 150, 69, 0.35);
-    --shadow-card-dark: 0 1px 3px rgba(0, 0, 0, 0.2);
+    --nav-width: 232px;
+    --display: 'Young Serif', Georgia, serif;
+    --background: #f3f2e9;
+    --foreground: #17231c;
+    --foreground-muted: #55635a;
+    --accent: #875609;
+    --accent-hover: #6b4406;
+    /* Solid amber behind dark text. --accent is the readable-as-text version. */
+    --accent-fill: #e3a32e;
+    --border: #b9bcae;
+    --border-light: #dddccf;
+    --card-bg: #fffefa;
+    --table-head: #e5e7da;
+    --header-bg: #0f3a2a;
+    --header-fg: #f6f3e6;
+    --green-panel: linear-gradient(150deg, #15503a, #0c3023 75%);
+    --input-bg-dark: #182f24;
+    --shadow-sm: 0 1px 2px rgba(23, 35, 28, 0.06);
+    --shadow-card-dark: none;
 
     /* Legacy aliases used across the app */
     --primary-color: var(--accent);
@@ -68,10 +65,29 @@ body {
 }
 
 [data-theme='dark'] {
-    --foreground: #fafafa;
-    --foreground-muted: #a3a3a3;
-    --accent-hover: #c9a952;
-    --card-bg: #171717;
+    --background: #0a1712;
+    --foreground: #f1efe4;
+    --foreground-muted: #a5b5aa;
+    --accent: #e9b44c;
+    --accent-hover: #f4cb78;
+    --border: #3b5548;
+    --border-light: #22392d;
+    --card-bg: #11241b;
+    --table-head: #1a3528;
+    --header-bg: #0c2a1e;
+}
+
+/* Green surfaces look the same in both themes. */
+.navbar,
+.hall,
+.manager-header {
+    --foreground: #f6f3e6;
+    --foreground-muted: #b9cabf;
+    --accent: #f0b94a;
+    --accent-hover: #f8d184;
+    --card-bg: rgba(255, 255, 255, 0.07);
+    --border-light: rgba(255, 255, 255, 0.14);
+    color: var(--foreground);
 }
 
 a {
@@ -81,7 +97,7 @@ a {
 
 main {
     min-height: calc(100vh - 80px);
-    padding: 2rem;
+    padding: 2.5rem 2rem 4rem;
 }
 
 .container {
@@ -112,26 +128,6 @@ main {
     border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 
-.navbar a,
-.navbar button {
-    color: var(--header-fg) !important;
-}
-
-.navbar a:hover,
-.navbar button:hover {
-    color: var(--accent) !important;
-}
-
-.navbar a.active {
-    background: color-mix(in srgb, var(--accent) 25%, transparent) !important;
-    color: var(--accent) !important;
-}
-
-[data-theme='dark'] .navbar a.active {
-    background: color-mix(in srgb, var(--accent) 20%, transparent) !important;
-    color: var(--accent) !important;
-}
-
 h1,
 h2,
 h3,
@@ -139,11 +135,25 @@ h4,
 h5,
 h6,
 p {
-    color: var(--foreground) !important;
+    color: var(--foreground);
+}
+
+h1,
+h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-synthesis: none;
+}
+
+@media (min-width: 1025px) {
+    main {
+        margin-left: var(--nav-width);
+        min-height: 100vh;
+    }
 }
 
 @media (max-width: 768px) {
     main {
-        padding: 1rem;
+        padding: 1rem 1rem 3rem;
     }
 }

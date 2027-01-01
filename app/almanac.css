@@ -24,66 +24,92 @@
 .franchise summary { cursor: pointer; font-weight: 600 }
 .franchise details { margin-bottom: 1rem; line-height: 1.7 }
 
-.almanac-hero {
-    text-align: center;
-    padding: 1rem 0 2rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border-light);
+/* Home: champions' banners hanging in the hall */
+.hall {
+    border-radius: 16px;
+    background: var(--green-panel);
+    padding: 2.25rem 2.25rem 2rem;
+    margin-bottom: 1.5rem;
 }
+.hall h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.1 }
+.hall .almanac-subtitle { margin-top: .6rem }
+.hall-facts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1rem; list-style: none }
+.hall-facts strong { color: var(--accent) }
+.banners {
+    display: flex;
+    gap: .6rem;
+    margin-top: 2rem;
+    overflow-x: auto;
+    list-style: none;
+    border-top: 4px solid #c68a22;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .3) transparent;
+}
+.banners li { flex: 1 0 88px; display: flex; flex-direction: column; min-height: 11.5rem; padding-bottom: .75rem }
+.banner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    padding: .9rem .4rem 2.1rem;
+    text-align: center;
+    color: #17231c;
+    background: #e3a32e;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.4rem), 50% 100%, 0 calc(100% - 1.4rem));
+}
+.banner:hover { background: #f0b94a }
+.banner:focus-visible { outline: 3px solid #17231c; outline-offset: -5px }
+.banner.reigning { background: #fbf3dc }
+.banner b { font: 400 1.35rem/1.1 var(--display) }
+.banner span { font-size: .85rem; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; max-width: 100% }
+.banner small { font-size: .78rem; line-height: 1.3; overflow-wrap: break-word; max-width: 100% }
 
-[data-theme='dark'] .almanac-hero {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
+.almanac-hero {
+    margin-bottom: 2rem;
 }
 
 .almanac-eyebrow {
     font-size: 0.85rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--foreground-muted);
-    margin-bottom: 0.75rem;
-    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+    font-weight: 700;
 }
 
 .almanac-title {
-    font-size: clamp(2rem, 5vw, 3rem);
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--foreground);
-    margin-bottom: 0.75rem;
-    letter-spacing: -0.02em;
-}
-
-[data-theme='dark'] .almanac-title {
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    line-height: 1.15;
+    margin-bottom: 0.6rem;
+    text-wrap: balance;
 }
 
 .almanac-subtitle {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     color: var(--foreground-muted);
     max-width: 42rem;
-    margin: 0 auto;
     line-height: 1.5;
+    text-wrap: balance;
 }
 
 .almanac-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.5rem;
+    gap: 1rem;
     margin-bottom: 2.5rem;
 }
 
 .almanac-card {
     background: var(--card-bg);
     border-radius: 12px;
-    padding: 2rem;
+    padding: 1.35rem 1.5rem;
     text-decoration: none;
     color: inherit;
-    transition: all 0.3s ease;
+    transition: border-color 0.2s ease;
     box-shadow: var(--shadow-sm);
-    border: 2px solid transparent;
+    border: 1px solid var(--border-light);
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.4rem;
 }
 
 [data-theme='dark'] .almanac-card {
@@ -91,21 +117,13 @@
 }
 
 .almanac-card:hover {
-    transform: translateY(-8px);
-    border-color: var(--accent);
-    box-shadow: var(--shadow-accent);
-}
-
-[data-theme='dark'] .almanac-card:hover {
-    box-shadow: var(--shadow-accent-dark);
+    border-color: var(--accent-fill);
 }
 
 .almanac-card h2 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: var(--foreground);
+    font-size: 1.35rem;
     margin: 0;
-    transition: color 0.3s ease;
+    transition: color 0.2s ease;
 }
 
 .almanac-card:hover h2 {
@@ -129,8 +147,7 @@
 .almanac-stat {
     background: var(--card-bg);
     border-radius: 12px;
-    padding: 1.25rem;
-    text-align: center;
+    padding: 1.1rem 1.25rem;
     box-shadow: var(--shadow-sm);
     border: 1px solid var(--border-light);
 }
@@ -141,37 +158,29 @@
 }
 
 .almanac-stat-value {
-    font-size: 1.75rem;
+    font-size: 1.65rem;
     font-weight: 700;
-    color: var(--accent);
+    line-height: 1.2;
+    color: var(--foreground);
 }
 
 .almanac-stat-label {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 0.9rem;
     color: var(--foreground-muted);
     margin-top: 0.35rem;
 }
 
 .almanac-section-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--border-light);
-    color: var(--foreground);
-    letter-spacing: -0.02em;
-}
-
-[data-theme='dark'] .almanac-section-title {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
+    font-size: 1.6rem;
+    line-height: 1.2;
+    margin: 2.5rem 0 1rem;
 }
 
 .almanac-table-wrap {
     overflow-x: auto;
     border-radius: 12px;
     background: var(--card-bg);
+    border: 1px solid var(--border-light);
     box-shadow: var(--shadow-sm);
 }
 
@@ -189,20 +198,17 @@
 .almanac-table td {
     padding: 0.75rem 1rem;
     text-align: left;
-    border: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
 }
 
-[data-theme='dark'] .almanac-table th,
-[data-theme='dark'] .almanac-table td {
-    border-color: rgba(255, 255, 255, 0.08);
+.almanac-table tbody tr:last-child td {
+    border-bottom: 0;
 }
 
 .almanac-table th {
-    background: var(--header-bg);
-    color: var(--header-fg);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    background: var(--table-head);
+    color: var(--foreground-muted);
+    font-size: 0.85rem;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -263,13 +269,13 @@
 }
 
 .champion-row {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    background: color-mix(in srgb, var(--accent-fill) 16%, transparent);
 }
 
 .champion-badge {
     display: inline-block;
-    background: var(--accent);
-    color: #0a0a0a;
+    background: var(--accent-fill);
+    color: #17231c;
     font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -286,18 +292,14 @@
     align-items: flex-end;
     justify-content: space-between;
     margin-bottom: 2rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border-light);
-}
-
-[data-theme='dark'] .manager-header {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
+    padding: 1.75rem 2rem;
+    border-radius: 16px;
+    background: var(--green-panel);
 }
 
 .manager-header h1 {
     font-size: clamp(2rem, 4vw, 2.75rem);
-    color: var(--foreground);
-    letter-spacing: -0.02em;
+    line-height: 1.15;
 }
 
 .manager-meta {
@@ -540,8 +542,8 @@
     z-index: 1;
     min-width: 11rem;
     text-align: left;
-    background: var(--header-bg);
-    color: var(--header-fg);
+    background: var(--table-head);
+    color: var(--foreground);
 }
 
 .h2h-table thead .h2h-sticky {
@@ -604,8 +606,8 @@
 
 .admin-button {
     margin-top: 1.25rem;
-    background: var(--accent);
-    color: #0a0a0a;
+    background: var(--accent-fill);
+    color: #17231c;
     border: none;
     border-radius: 8px;
     padding: 0.65rem 1rem;
@@ -615,8 +617,7 @@
 }
 
 .admin-button:hover:not(:disabled) {
-    background: var(--accent-hover);
-    transform: translateY(-1px);
+    background: color-mix(in srgb, var(--accent-fill) 85%, #fff);
 }
 
 .admin-button:disabled {
@@ -658,7 +659,6 @@
 .admin-hub-actions {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 1.25rem;
     margin: -0.5rem 0 2rem;
 }
@@ -714,8 +714,11 @@ button.almanac-card {
 
 /* ── Mobile: card-style table rows ── */
 @media (max-width: 768px) {
+    .hall {
+        padding: 1.5rem 1.25rem 1rem;
+    }
+
     .almanac-hero {
-        padding: 0.5rem 0 1.5rem;
         margin-bottom: 1.5rem;
     }
 
@@ -735,6 +738,10 @@ button.almanac-card {
 
     .almanac-stat-value {
         font-size: 1.5rem;
+    }
+
+    .manager-header {
+        padding: 1.25rem;
     }
 
     .almanac-card {
@@ -765,6 +772,7 @@ button.almanac-card {
     .almanac-table-wrap {
         overflow-x: visible;
         background: transparent;
+        border: 0;
         box-shadow: none;
         border-radius: 0;
     }
@@ -803,7 +811,7 @@ button.almanac-card {
 
     .almanac-table tbody tr.champion-row {
         border-color: color-mix(in srgb, var(--accent) 50%, var(--border-light));
-        background: color-mix(in srgb, var(--accent) 10%, var(--card-bg));
+        background: color-mix(in srgb, var(--accent-fill) 14%, var(--card-bg));
     }
 
     .almanac-table td {
