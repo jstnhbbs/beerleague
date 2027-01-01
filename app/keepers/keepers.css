@@ -123,6 +123,10 @@
 }
 
 @media (max-width: 768px) {
+    .keepers-table {
+        --keepers-group-border: none;
+    }
+
     .keepers-table th,
     .keepers-table td {
         white-space: normal;
