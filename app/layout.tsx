@@ -7,6 +7,7 @@ import AppNavigation from '@/components/AppNavigation'
 import { ThemeProvider } from '@/components/ThemeProvider'
 
 export const metadata: Metadata = {
+    metadataBase: new URL('https://thebeerleague.vercel.app'),
     title: 'Beer League Almanac',
     description: 'Interactive fantasy football league history for Beer League',
 }

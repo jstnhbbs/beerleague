@@ -102,6 +102,37 @@ export const moves = sqliteTable('moves', {
     seasonMove: unique().on(table.seasonId, table.week, table.managerId, table.playerId),
 }))
 
+// Weekly lineups from ESPN (2018 on). Regular-season and championship-bracket games only.
+export const lineupSpots = sqliteTable('lineup_spots', {
+    seasonId: integer('season_id').notNull().references(() => seasons.id),
+    week: integer('week').notNull(),
+    managerId: integer('manager_id').notNull().references(() => managers.id),
+    playerId: integer('player_id').notNull().references(() => players.id),
+    points: real('points').notNull(),
+    started: integer('started', { mode: 'boolean' }).notNull(),
+}, table => ({
+    seasonSpot: unique().on(table.seasonId, table.week, table.playerId),
+}))
+
+export const lineupWeeks = sqliteTable('lineup_weeks', {
+    seasonId: integer('season_id').notNull().references(() => seasons.id),
+    week: integer('week').notNull(),
+    managerId: integer('manager_id').notNull().references(() => managers.id),
+    points: real('points').notNull(),
+    optimal: real('optimal').notNull(),
+}, table => ({
+    seasonLineup: unique().on(table.seasonId, table.week, table.managerId),
+}))
+
+// Moments the league adds to the timeline by hand.
+export const milestones = sqliteTable('milestones', {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    year: integer('year').notNull(),
+    title: text('title').notNull(),
+    detail: text('detail'),
+    createdAt: text('created_at').notNull(),
+})
+
 export const dues = sqliteTable(
     'dues',
     {

@@ -76,6 +76,10 @@ export default async function AdminPage() {
                                     their payment method.
                                 </p>
                             </Link>
+                            <Link href="/admin/milestones" className="almanac-card">
+                                <h2>Timeline Milestones</h2>
+                                <p>Add league moments to the timeline.</p>
+                            </Link>
                             <Link href="/admin/keepers" className="almanac-card">
                                 <h2>Edit Keepers</h2>
                                 <p>

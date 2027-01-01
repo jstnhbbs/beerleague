@@ -20,7 +20,6 @@
 .spotlight button:hover, .finish-line:hover { background: var(--card-bg) }
 .finish-line { color: inherit; text-decoration: none }
 .finish-line span:first-of-type { width: 5rem }
-.finish-line meter { width: 7rem; max-width: 30% }
 .franchise summary { cursor: pointer; font-weight: 600 }
 .franchise details { margin-bottom: 1rem; line-height: 1.7 }
 
@@ -984,3 +983,14 @@ button.almanac-card {
         align-items: center;
     }
 }
+
+.milestone-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 1rem;
+    padding: .85rem 0;
+    border-bottom: 1px solid var(--border-light);
+    line-height: 1.5;
+}
+.milestone-row button { min-height: 44px }

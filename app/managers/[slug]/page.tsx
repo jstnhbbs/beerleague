@@ -5,11 +5,17 @@ import {
     getManagerHeadToHeadSummary,
     MIN_MATCHUP_GAMES,
 } from '@/lib/head-to-head'
+import { buildTrades, scorePicks } from '@/lib/analysis'
+import { getDraftPicks, getFranchisePlayers, getGames, getMoves, getSeasonStars } from '@/lib/analysis-queries'
+import { buildAwards, coreRecords } from '@/lib/records'
+import PlayerName from '@/components/PlayerName'
+import FinishChart from './FinishChart'
 import { getHistory, getManagerProfile, getMatchupHistory } from '@/lib/queries'
 import { buildHistory } from '@/lib/history'
 import { formatCareerRecord, formatCareerWinPct } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
 import '../../almanac.css'
+import '../../analysis.css'
 
 export { dynamic } from '@/lib/db/route-config'
 
@@ -24,10 +30,20 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
     if (!profile) notFound()
 
     const { manager, entries, completedYears, stats } = profile
-    const { completed, records, single } = buildHistory(history)
-    const held = [...records, ...single].flatMap(a => a.holders
-        .filter(h => h.managerId === manager.id)
-        .map(h => [a.title, a.value, h.year ?? 'Career'].join(' · ')))
+    const [games, allPicks, allMoves, stars, franchise] = await Promise.all([
+        getGames(), getDraftPicks(), getMoves(), getSeasonStars(), getFranchisePlayers(manager.id)])
+    const { completed } = buildHistory(history)
+    const names = new Map(history.map(row => [row.managerId, row.managerName]))
+    const held = coreRecords({ history, games, names }).flatMap(section => section.records.flatMap(record =>
+        record.rows.slice(0, record.leaders).filter(row => row.managerId === manager.id)
+            .map(row => ({ section: section.key, text: [record.title, row.value, row.detail].filter(Boolean).join(' · ') }))))
+    const drafted = scorePicks(allPicks).filter(p => p.managerId === manager.id && !p.keeper && completedYears.includes(p.year))
+        .sort((a, b) => b.value - a.value)
+    const moves = allMoves.filter(m => m.managerId === manager.id && m.type !== 'TRADE')
+        .sort((a, b) => b.startedPoints - a.startedPoints)
+    const trades = buildTrades(allMoves).filter(t => t.sides.some(s => s.managerId === manager.id))
+    const tradeWins = trades.filter(t => t.gap >= 0.1 && t.sides[0].managerId === manager.id)
+    const bestTrade = [...tradeWins].sort((a, b) => b.gap - a.gap)[0]
     const seasons = completed.filter(s => s.rows.some(r => r.managerId === manager.id))
     const bestSeason = entries
         .filter((entry) => completedYears.includes(entry.year))
@@ -60,7 +76,7 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                 </div>
                 <div className="manager-highlights">
                     <span className="highlight-pill">
-                        <strong>{stats.championships}</strong> titles
+                        <strong>{stats.championships}</strong> {stats.championships === 1 ? 'title' : 'titles'}
                     </span>
                     <span className="highlight-pill">
                         <strong>{formatCareerRecord(stats)}</strong> career
@@ -173,20 +189,58 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                 <h2 className="almanac-section-title">Trophy Cabinet</h2>
                 {held.length > 0 && <details open>
                     <summary>League records held ({held.length})</summary>
-                    {held.map(label => <p key={label}><Link className="text-link" href="/history">{label}</Link></p>)}
+                    {held.map(h => <p key={h.text}><Link className="text-link" href={'/history?section=' + h.section}>{h.text}</Link></p>)}
                 </details>}
                 <h3>Final finishes and awards</h3>
+                <FinishChart seasons={seasons.map(s => {
+                    const row = s.rows.find(r => r.managerId === manager.id)!
+                    return { year: s.year, finish: row.finish, teams: s.rows.length, champion: row.championshipWon }
+                })} />
                 {seasons.map(s => {
                     const row = s.rows.find(r => r.managerId === manager.id)!
-                    const awards = s.awards.filter(a => a.title !== 'Last place' && a.holders.some(h => h.managerId === manager.id))
+                    const awards = [...s.awards, ...buildAwards(s.year, { history, games, picks: allPicks, moves: allMoves, stars })]
+                        .filter(a => !a.shame && a.holders.some(h => h.managerId === manager.id))
                     return <Link key={s.year} className="finish-line" href={'/history?view=awards&year=' + s.year}>
                         <strong>{s.year}</strong>
                         <span>#{row.finish} of {s.rows.length}</span>
-                        <meter min={0} max={s.rows.length} value={s.rows.length + 1 - row.finish} aria-hidden="true" />
                         <span>{awards.map(a => a.title).join(' · ')}</span>
                     </Link>
                 })}
             </section>}
+
+            {drafted.length > 0 && <>
+                <h2 className="almanac-section-title">Front Office</h2>
+                <section className="manager-insight-grid" aria-label="Drafts, pickups and trades">
+                    <div className="manager-insight-card"><span>Best pick</span>
+                        <strong>{drafted[0].player}</strong>
+                        <p>{drafted[0].year} round {drafted[0].round}, {(drafted[0].points ?? 0).toFixed(0)} points</p></div>
+                    <div className="manager-insight-card"><span>Worst pick</span>
+                        <strong>{drafted.at(-1)!.player}</strong>
+                        <p>{drafted.at(-1)!.year} round {drafted.at(-1)!.round}, {(drafted.at(-1)!.points ?? 0).toFixed(0)} points</p></div>
+                    <div className="manager-insight-card"><span>Best pickup</span>
+                        <strong>{moves[0]?.player ?? '—'}</strong>
+                        <p>{moves[0] ? `Added ${moves[0].year} week ${moves[0].week}, ${moves[0].startedPoints.toFixed(0)} points started` : 'No pickups since 2018'}</p></div>
+                    <div className="manager-insight-card"><span>Trades won</span>
+                        <strong>{trades.length ? `${tradeWins.length} of ${trades.length}` : '—'}</strong>
+                        <p>{bestTrade ? `Best: +${bestTrade.gap.toFixed(0)} points over ${names.get(bestTrade.sides[1].managerId)}, ${bestTrade.year}`
+                            : trades.length ? 'Still looking for a clear win' : 'No trades since 2018'}</p></div>
+                </section>
+            </>}
+
+            {franchise.length > 0 && <>
+                <h2 className="almanac-section-title">Franchise Players</h2>
+                <div className="almanac-table-wrap"><table className="almanac-table">
+                    <thead><tr><th>Player</th><th>Points</th><th>Starts</th><th>Seasons</th><th>Best week</th></tr></thead>
+                    <tbody>{franchise.map(p => <tr key={p.playerId}>
+                        <td className="almanac-row-title"><PlayerName name={p.player} position={p.position} /></td>
+                        <td className="num" data-label="Points">{p.points.toFixed(1)}</td>
+                        <td className="num" data-label="Starts">{p.starts}</td>
+                        <td className="num" data-label="Seasons">{p.seasons}</td>
+                        <td className="num" data-label="Best week">{p.best.toFixed(1)}</td>
+                    </tr>)}</tbody>
+                </table></div>
+                <p className="manager-meta">Points scored in {manager.name}’s starting lineup since 2018.</p>
+            </>}
 
             {rivalryRows.length > 0 && (
                 <>

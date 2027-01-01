@@ -3,11 +3,11 @@ export interface Game {
     year: number; week: number; tier: string; result: string
     homeId: number; awayId: number; homePoints: number | null; awayPoints: number | null
 }
-const REGULAR = 'NONE'
-const PLAYOFF = 'WINNERS_BRACKET'
-const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
-const mean = (values: number[]) => values.length ? sum(values) / values.length : 0
-function median(values: number[]) {
+export const REGULAR = 'NONE'
+export const PLAYOFF = 'WINNERS_BRACKET'
+export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+export const mean = (values: number[]) => values.length ? sum(values) / values.length : 0
+export function median(values: number[]) {
     const sorted = [...values].sort((a, b) => a - b)
     const mid = Math.floor(sorted.length / 2)
     return !sorted.length ? 0 : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2

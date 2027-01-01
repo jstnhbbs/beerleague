@@ -99,3 +99,28 @@
     .trade-sides { grid-template-columns: 1fr; gap: 1rem }
     .bracket { gap: 1rem }
 }
+
+.share-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    font-weight: 600;
+}
+.share-button:hover { border-color: var(--accent-fill) }
+.compare-share { text-align: center; margin: -1rem 0 2rem }
+.recap p { max-width: 46rem; font-size: 1.1rem; line-height: 1.65; margin-bottom: .9rem }
+
+.finish-chart { overflow-x: auto; margin: .75rem 0 1rem; padding: .75rem; background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px }
+.finish-chart svg { display: block; width: 100%; min-width: 560px; max-height: 300px; font-size: 13px }
+.finish-chart text { fill: var(--foreground-muted) }
+.finish-chart .label { fill: var(--foreground); font-weight: 700 }
+.finish-chart .grid { stroke: var(--border-light) }
+.finish-chart path { fill: none; stroke: var(--accent); stroke-width: 2 }
+.finish-chart .hit { fill: transparent }
+.finish-chart .dot { fill: var(--accent); stroke: var(--card-bg); stroke-width: 2 }
+.finish-chart .dot.title { fill: var(--accent-fill); stroke: var(--foreground) }
+.finish-chart a:hover .dot, .finish-chart a:focus-visible .dot { stroke: var(--foreground) }

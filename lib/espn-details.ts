@@ -3,7 +3,8 @@ import { espnGet, managerFor } from './espn'
 // Drafts go back to 2015. ESPN only kept weekly rosters and transactions from 2018.
 export const FIRST_MOVES_YEAR = 2018
 const POSITIONS: Record<number, string> = { 1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'D/ST' }
-const BENCH = [20, 21]
+const INJURED = 21
+const BENCH = [20, INJURED]
 
 export type MoveType = 'WAIVER' | 'FREE_AGENT' | 'TRADE'
 export interface RosterSpot { team: number; points: number; started: boolean }
@@ -58,6 +59,22 @@ export function planMoves(rosters: Rosters, adds: Add[], completedWeeks: number)
     }).sort((a, b) => a.week - b.week)
 }
 
+/** Highest score a roster could have produced. Each player fills at most one slot he is eligible for. */
+export function bestLineup(slots: number[], roster: { points: number; eligible: number[] }[]) {
+    // best[mask] = top score using exactly the slots in the mask.
+    let best = new Map([[0, 0]])
+    for (const player of roster) {
+        const next = new Map(best)
+        for (const [mask, points] of best) slots.forEach((slot, i) => {
+            const filled = mask | (1 << i)
+            if (filled === mask || !player.eligible.includes(slot)) return
+            if (points + player.points > (next.get(filled) ?? -Infinity)) next.set(filled, points + player.points)
+        })
+        best = next
+    }
+    return round2(Math.max(...best.values()))
+}
+
 const describe = (player: any): Player => ({
     id: player.id, name: player.fullName, position: POSITIONS[player.defaultPositionId] ?? 'Other',
 })
@@ -87,6 +104,10 @@ export async function fetchMoves(year: number, weeks: number, completedWeeks: nu
     const adds: Add[] = []
     const seen = new Set<string>()
     let accepted = 0
+    const { settings } = await espnGet(year, ['mSettings'])
+    const slots = Object.entries(settings.rosterSettings.lineupSlotCounts as Record<string, number>)
+        .flatMap(([slot, count]) => BENCH.includes(Number(slot)) ? [] : Array<number>(count).fill(Number(slot)))
+    const best: { week: number; team: number; optimal: number }[] = []
     for (let week = 1; week <= weeks; week++) {
         const period = { scoringPeriodId: String(week) }
         const { transactions = [] } = await espnGet(year, ['mTransactions2'], period)
@@ -102,14 +123,19 @@ export async function fetchMoves(year: number, weeks: number, completedWeeks: nu
         }
         const spots = new Map<number, RosterSpot>()
         const { teams } = await espnGet(year, ['mRoster'], period)
-        for (const team of teams) for (const entry of team.roster?.entries ?? []) {
-            const player = entry.playerPoolEntry.player
-            players.set(player.id, describe(player))
-            // appliedStatTotal also includes the previous week, so read this week's own line.
-            const stat = (player.stats ?? []).find((s: any) => s.seasonId === year &&
-                s.scoringPeriodId === week && s.statSourceId === 0 && s.statSplitTypeId === 1)
-            spots.set(player.id, { team: team.id, points: stat?.appliedTotal ?? 0,
-                started: !BENCH.includes(entry.lineupSlotId) })
+        for (const team of teams) {
+            const roster: { points: number; eligible: number[] }[] = []
+            for (const entry of team.roster?.entries ?? []) {
+                const player = entry.playerPoolEntry.player
+                players.set(player.id, describe(player))
+                // appliedStatTotal also includes the previous week, so read this week's own line.
+                const stat = (player.stats ?? []).find((s: any) => s.seasonId === year &&
+                    s.scoringPeriodId === week && s.statSourceId === 0 && s.statSplitTypeId === 1)
+                spots.set(player.id, { team: team.id, points: stat?.appliedTotal ?? 0,
+                    started: !BENCH.includes(entry.lineupSlotId) })
+                if (entry.lineupSlotId !== INJURED) roster.push({ points: stat?.appliedTotal ?? 0, eligible: player.eligibleSlots })
+            }
+            best.push({ week, team: team.id, optimal: bestLineup(slots, roster) })
         }
         rosters.set(week, spots)
     }
@@ -133,5 +159,8 @@ export async function fetchMoves(year: number, weeks: number, completedWeeks: nu
             totals.set(name(spot.team), (totals.get(name(spot.team)) ?? 0) + spot.points)
         return [...totals].map(([manager, points]) => ({ week, manager, points: round2(points) }))
     })
-    return { moves, players: [...players.values()], accepted, lineups }
+    const spots = [...rosters].flatMap(([week, roster]) => [...roster].map(([playerId, { team, points, started }]) =>
+        ({ week, manager: name(team), playerId, points: round2(points), started })))
+    const optimal = best.map(({ team, ...row }) => ({ ...row, manager: name(team) }))
+    return { moves, players: [...players.values()], accepted, lineups, spots, optimal }
 }

@@ -44,3 +44,23 @@
     .honor { grid-template-columns: 1fr auto }
     .honor > div { grid-column: 1 / -1 }
 }
+.record-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); align-items: start; gap: 1rem; margin-top: 1.25rem }
+.record-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    padding: 1.1rem 1.25rem;
+    line-height: 1.5;
+}
+.record-card h3 { font-size: 1rem }
+.record-card > p { font-size: .85rem }
+.record-card b { display: block; font-size: 1.65rem; line-height: 1.25; margin: .35rem 0 }
+.record-card a:hover { text-decoration: underline }
+.record-card details { margin-top: .6rem; font-size: .9rem }
+.record-card summary { cursor: pointer; color: var(--foreground-muted); padding: .35rem 0 }
+.record-card ol { padding-left: 1.4rem }
+.record-card li { padding: .3rem 0 }
+.muted { color: var(--foreground-muted) }
+.moment { border-left: 3px solid var(--accent-fill); padding: .1rem 0 .1rem .9rem; margin: .6rem 0 }
+.moment p { white-space: pre-line }

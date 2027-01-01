@@ -1,7 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getSeasonStandings } from '@/lib/queries'
-import { getGames } from '@/lib/analysis-queries'
+import type { Metadata } from 'next'
+import ShareImage from '@/components/ShareImage'
+import { getHistory, getSeasonStandings } from '@/lib/queries'
+import { getDraftPicks, getGames, getMoves, getSeasonStars } from '@/lib/analysis-queries'
+import { buildRecap } from '@/lib/recap'
+import { buildAwards } from '@/lib/records'
 import { sortByRecord } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
 import Bracket from './Bracket'
@@ -15,11 +19,21 @@ interface SeasonPageProps {
     }
 }
 
+export async function generateMetadata({ params }: SeasonPageProps): Promise<Metadata> {
+    const year = Number(params.year)
+    const champion = Number.isFinite(year) && (await getSeasonStandings(year)).find((row) => row.championshipWon)
+    const title = `${params.year} Season | Beer League Almanac`
+    return champion ? { title, description: `${champion.managerName} won the ${year} championship.`,
+        openGraph: { title, images: [{ url: `/share/title/${year}/`, width: 1200, height: 630 }] },
+        twitter: { card: 'summary_large_image' } } : { title }
+}
+
 export default async function SeasonPage({ params }: SeasonPageProps) {
     const year = Number(params.year)
     if (!Number.isFinite(year)) notFound()
 
-    const [entries, games] = await Promise.all([getSeasonStandings(year), getGames(year)])
+    const [entries, games, history, picks, moves, stars] = await Promise.all([getSeasonStandings(year), getGames(year),
+        getHistory(), getDraftPicks(), getMoves(), getSeasonStars()])
     if (entries.length === 0) notFound()
 
     const champion = entries.find((row) => row.championshipWon)
@@ -29,6 +43,7 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
     const toughestSchedule = [...standings].sort(
         (a, b) => b.pointsAgainst - a.pointsAgainst
     )[0]
+    const recap = buildRecap(year, history, games, buildAwards(year, { history, games, picks, moves, stars }))
     const playoffTeams = standings.filter((row) => row.playoffAppearance)
     const avgPointsFor =
         standings.reduce((sum, row) => sum + row.pointsFor, 0) / standings.length
@@ -80,6 +95,13 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
                     </div>
                 </div>
             </div>
+
+            {recap.length > 0 && <section className="recap">
+                <h2 className="almanac-section-title">{champion ? 'Season Recap' : 'The Season So Far'}</h2>
+                {recap.map((text) => <p key={text}>{text}</p>)}
+                {champion && <ShareImage src={`/share/title/${year}/`} filename={`beer-league-${year}-champion.png`}
+                    label="Share title banner" />}
+            </section>}
 
             <Bracket
                 games={games}

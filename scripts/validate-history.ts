@@ -16,7 +16,9 @@ import {
     validateHeadToHeadData,
 } from '@/lib/head-to-head'
 import { buildBracket, buildLuck, careerLuck, compareManagers, gradeDraft, scorePicks, type Game } from '@/lib/analysis'
-import { planMoves } from '@/lib/espn-details'
+import { buildRecap } from '@/lib/recap'
+import { buildAwards, coreRecords } from '@/lib/records'
+import { bestLineup, planMoves } from '@/lib/espn-details'
 import { computeManagerCareerStats, sortByRecord, type ManagerSeasonView } from '@/lib/stats'
 
 function validateKeepers() {
@@ -195,18 +197,43 @@ function validateSeasonHistory() {
             playoffBye: false, playoffWins: 0, playoffLosses: 0,
         }
     }
-    const history = buildHistory([
+    const entries = [
         entry(2025, 1, 1), entry(2025, 2, 2), entry(2026, 1, 1),
         entry(2023, 2, 1), entry(2024, 1, 1),
-    ])
+    ]
+    const history = buildHistory(entries)
     assert.equal(history.completed.length, 3)
     assert.equal(history.seasons[0].awards.length, 0)
     const latest = history.completed[0]
     assert.deepEqual(latest.returning.map(r => r.managerId), [2])
     assert.equal(latest.newcomers.length, 0)
     assert.equal(latest.changes[0].from, 'Team 2024')
-    assert.equal(history.single.find(a => a.title === 'Most points')?.holders.length, 2)
-    assert.equal(history.records.find(a => a.title === 'Consecutive titles')?.value, '2')
+
+    const game = (year: number, week: number, homeId: number, awayId: number, homePoints: number, awayPoints: number, tier = 'NONE'): Game =>
+        ({ year, week, tier, homeId, awayId, homePoints, awayPoints, result: homePoints > awayPoints ? 'HOME' : 'AWAY' })
+    const games = [game(2023, 1, 1, 2, 50, 90), game(2024, 1, 1, 2, 100, 90), game(2025, 1, 1, 2, 120, 60),
+        game(2025, 2, 1, 2, 10, 300, 'LOSERS_CONSOLATION_LADDER'), game(2025, 3, 2, 1, 80, 85, 'WINNERS_BRACKET')]
+    const data = { history: entries, games, names: new Map([[1, 'Manager 1'], [2, 'Manager 2']]) }
+    const records = coreRecords(data).flatMap(s => s.records)
+    const top = (title: string) => records.find(x => x.title === title)!
+    assert.equal(top('Most points').leaders, 2)
+    assert.equal(top('Consecutive titles').rows[0].value, '2')
+    // Consolation games never count, and streaks run across seasons.
+    assert.equal(top('Highest score').rows[0].value, '120.00')
+    assert.deepEqual([top('Longest winning streak').rows[0].managerId, top('Longest winning streak').rows[0].value], [1, '3 games'])
+    assert.equal(top('Lowest score').rows[0].value, '50.00')
+    assert.equal(top('Biggest blowout').rows[0].value, '60.00')
+    const awards = buildAwards(2025, { history: entries, games, picks: [], moves: [], stars: [] })
+    assert.equal(awards.find(a => a.title === 'Highest score')?.holders[0].managerId, 1)
+    const recap = buildRecap(2025, entries, games, awards).join(' ')
+    assert.ok(recap.includes('In the final, Team 2025 edged Manager 2 85.00–80.00 for a second title and second in a row.'), recap)
+    assert.deepEqual(buildRecap(2026, entries, games, []), [])
+
+    // The flex spot should go to whoever leaves the best total, and nobody plays twice.
+    const roster = [{ points: 20, eligible: [2, 23] }, { points: 15, eligible: [2, 23] }, { points: 12, eligible: [6, 23] },
+        { points: 30, eligible: [0] }, { points: 25, eligible: [0] }]
+    assert.equal(bestLineup([0, 2, 6, 23], roster), 77)
+    assert.equal(bestLineup([0, 16], [{ points: 9, eligible: [0] }]), 9)
 }
 
 function validateAnalysis() {

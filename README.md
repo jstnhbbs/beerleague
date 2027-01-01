@@ -11,6 +11,9 @@ Built with Next.js, Drizzle ORM, and Turso.
 - Championship history
 - Playoff brackets, manager comparisons, luck and schedule strength
 - Draft history with grades, keeper value, waiver pickups and trades
+- Record book, annual awards and written season recaps
+- Player and lineup records from ESPN’s weekly rosters (2018 on)
+- Shareable rivalry and title images
 - Dues tracker for active managers
 - Admin dashboard for league updates
 - Legacy Google Sheets archive (admin only)
@@ -69,7 +72,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Production build |
 | `npm run db:push` | Sync schema to Turso |
 | `npm run espn:sync` | Compare standings and matchups with ESPN (`-- --apply` saves) |
-| `npm run espn:details` | Check drafts and transactions from ESPN (`-- --apply` saves, `-- 2026` limits to one season) |
+| `npm run espn:details` | Check drafts, transactions and weekly lineups from ESPN (`-- --apply` saves, `-- 2026` limits to one season) |
 | `npm run migrate:dues` | Migrate legacy dues rows to the latest season |
 | `npm run import` | Import spreadsheet data |
 | `npm run seed:admins` | Create or reset commissioner admin accounts |

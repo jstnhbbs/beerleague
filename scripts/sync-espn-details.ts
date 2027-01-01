@@ -1,10 +1,10 @@
 // Loads drafts, player points and transactions. Dry run by default; --apply saves.
-// These three tables only hold ESPN data, so each season is replaced in full on every run.
+// Loads weekly lineups too. These tables only hold ESPN data, so each season is replaced in full on every run.
 import './load-env'
 import assert from 'node:assert/strict'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '../lib/db'
-import { draftPicks, matchups, moves, players, seasons } from '../lib/db/schema'
+import { draftPicks, lineupSpots, lineupWeeks, matchups, moves, players, seasons } from '../lib/db/schema'
 import { FIRST_MOVES_YEAR, fetchDraft, fetchMoves, type Player } from '../lib/espn-details'
 import { getAllManagers } from '../lib/queries'
 
@@ -22,6 +22,17 @@ const DDL = [
         points real NOT NULL, started_points real NOT NULL)`,
     `CREATE UNIQUE INDEX IF NOT EXISTS moves_season_id_week_manager_id_player_id_unique
         ON moves (season_id, week, manager_id, player_id)`,
+    `CREATE TABLE IF NOT EXISTS lineup_spots (
+        season_id integer NOT NULL REFERENCES seasons(id), week integer NOT NULL,
+        manager_id integer NOT NULL REFERENCES managers(id), player_id integer NOT NULL REFERENCES players(id),
+        points real NOT NULL, started integer NOT NULL)`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS lineup_spots_season_id_week_player_id_unique
+        ON lineup_spots (season_id, week, player_id)`,
+    `CREATE TABLE IF NOT EXISTS lineup_weeks (
+        season_id integer NOT NULL REFERENCES seasons(id), week integer NOT NULL,
+        manager_id integer NOT NULL REFERENCES managers(id), points real NOT NULL, optimal real NOT NULL)`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS lineup_weeks_season_id_week_manager_id_unique
+        ON lineup_weeks (season_id, week, manager_id)`,
 ]
 
 async function main() {
@@ -33,7 +44,8 @@ async function main() {
         return found
     }
     const allPlayers = new Map<number, Player>()
-    const plans: { seasonId: number; picks: (typeof draftPicks.$inferInsert)[]; moves: (typeof moves.$inferInsert)[] }[] = []
+    const plans: { seasonId: number; picks: (typeof draftPicks.$inferInsert)[]; moves: (typeof moves.$inferInsert)[]
+        spots: (typeof lineupSpots.$inferInsert)[]; weeks: (typeof lineupWeeks.$inferInsert)[] }[] = []
     const years = (await db.select().from(seasons)).filter(s => !only || s.year === only).sort((a, b) => a.year - b.year)
     for (const { id: seasonId, year } of years) {
         const games = await db.select().from(matchups).where(eq(matchups.seasonId, seasonId))
@@ -60,7 +72,18 @@ async function main() {
             draft.picks.filter(p => p.points === null).length, 'without points |', found?.moves.length ?? 0, 'moves,',
             deals.size, 'trades | lineups', checked - off.length + '/' + checked, 'match scores')
         if (off.length) console.log('  ', off.slice(0, 5).join('; '))
-        plans.push({ seasonId,
+        // Byes and consolation games don't count toward player records.
+        const counts = new Set(games.filter(g => g.week <= completed && ['NONE', 'WINNERS_BRACKET'].includes(g.tier))
+            .flatMap(g => [g.homeId, g.awayId].map(team => g.week + ':' + team)))
+        const spots = (found?.spots ?? []).map(({ manager, ...s }) => ({ ...s, seasonId, managerId: id(manager) }))
+            .filter(s => counts.has(s.week + ':' + s.managerId))
+        const lineupRows = (found?.optimal ?? []).map(({ manager, ...o }) => ({ ...o, seasonId, managerId: id(manager),
+            points: found!.lineups.find(l => l.week === o.week && l.manager === manager)?.points ?? 0 }))
+            .filter(o => counts.has(o.week + ':' + o.managerId))
+        for (const o of lineupRows) assert.ok(o.optimal >= o.points - 0.05,
+            `Best lineup below actual in ${year} week ${o.week} for manager ${o.managerId}`)
+        console.log('   ', spots.length, 'player weeks,', lineupRows.length, 'lineups')
+        plans.push({ seasonId, spots, weeks: lineupRows,
             picks: draft.picks.map(({ manager, ...p }) => ({ ...p, seasonId, managerId: id(manager) })),
             moves: (found?.moves ?? []).map(m => ({ seasonId, week: m.week, type: m.type, managerId: id(m.manager),
                 fromManagerId: m.fromManager ? id(m.fromManager) : null, playerId: m.playerId, weeks: m.weeks,
@@ -75,7 +98,11 @@ async function main() {
         for (const plan of plans) {
             await tx.delete(draftPicks).where(eq(draftPicks.seasonId, plan.seasonId))
             await tx.delete(moves).where(eq(moves.seasonId, plan.seasonId))
+            await tx.delete(lineupSpots).where(eq(lineupSpots.seasonId, plan.seasonId))
+            await tx.delete(lineupWeeks).where(eq(lineupWeeks.seasonId, plan.seasonId))
             await tx.insert(draftPicks).values(plan.picks)
+            for (let i = 0; i < plan.spots.length; i += 500) await tx.insert(lineupSpots).values(plan.spots.slice(i, i + 500))
+            if (plan.weeks.length) await tx.insert(lineupWeeks).values(plan.weeks)
             for (let i = 0; i < plan.moves.length; i += 200) await tx.insert(moves).values(plan.moves.slice(i, i + 200))
         }
     })

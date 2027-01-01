@@ -1,7 +1,9 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
+import ShareImage from '@/components/ShareImage'
 import { compareManagers } from '@/lib/analysis'
 import { getGames } from '@/lib/analysis-queries'
-import { getManagerRankings } from '@/lib/queries'
+import { getAllManagers, getManagerRankings } from '@/lib/queries'
 import { formatCareerRecord, formatCareerWinPct } from '@/lib/stats'
 import { formatRecord } from '@/lib/utils'
 import '../almanac.css'
@@ -11,7 +13,18 @@ export const dynamic = 'force-dynamic'
 
 const stage = (tier: string) => tier === 'NONE' ? 'Regular season' : tier === 'WINNERS_BRACKET' ? 'Playoffs' : 'Consolation'
 
-export default async function Compare({ searchParams }: { searchParams: { a?: string; b?: string } }) {
+type Props = { searchParams: { a?: string; b?: string } }
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+    const managers = searchParams.a && searchParams.b ? await getAllManagers() : []
+    const [a, b] = [searchParams.a, searchParams.b].map(slug => managers.find(m => m.slug === slug))
+    if (!a || !b || a === b) return { title: 'Compare Managers | Beer League Almanac' }
+    const title = `${a.name} vs. ${b.name} | Beer League Almanac`
+    return { title, openGraph: { title, images: [{ url: `/share/rivalry/?a=${a.slug}&b=${b.slug}`, width: 1200, height: 630 }] },
+        twitter: { card: 'summary_large_image' } }
+}
+
+export default async function Compare({ searchParams }: Props) {
     const [rankings, games] = await Promise.all([getManagerRankings(), getGames()])
     const options = [...rankings].sort((x, y) => x.name.localeCompare(y.name))
     const a = rankings.find(m => m.slug === searchParams.a)
@@ -62,6 +75,8 @@ export default async function Compare({ searchParams }: { searchParams: { a?: st
                 <strong className="num">{result.wins[a.managerId]}–{result.wins[b.managerId]}{result.ties > 0 && '–' + result.ties}</strong>
                 <Link href={'/managers/' + b.slug}>{b.name}</Link>
             </section>
+            {result.meetings.length > 0 && <p className="compare-share"><ShareImage src={`/share/rivalry/?a=${a.slug}&b=${b.slug}`}
+                filename={`${a.slug}-vs-${b.slug}.png`} label="Share this rivalry" /></p>}
             {result.meetings.length > 0 ? <section className="manager-insight-grid" aria-label="Series highlights">
                 <div className="manager-insight-card"><span>Current streak</span>
                     <strong>{result.streak.length ? `${nameOf(result.streak.manager)}, ${result.streak.length} straight` : 'Last game tied'}</strong>

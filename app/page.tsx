@@ -1,24 +1,27 @@
 import Link from 'next/link'
 import RecordSpotlight from './RecordSpotlight'
-import { buildHistory } from '@/lib/history'
+import { getGames } from '@/lib/analysis-queries'
 import { getAdminSession } from '@/lib/auth'
 import { getLeagueSummary } from '@/lib/queries'
+import { coreRecords } from '@/lib/records'
 import './almanac.css'
 
 export { dynamic } from '@/lib/db/route-config'
 
 export default async function Home() {
-    const [summary, adminSession] = await Promise.all([
+    const [summary, games, adminSession] = await Promise.all([
         getLeagueSummary(),
+        getGames(),
         getAdminSession(),
     ])
 
-    const { records, single } = buildHistory(summary.history)
-    const highlights = [...records, ...single].map(a =>
-        a.title + ' · ' + a.value + ' · ' + a.holders.map(h =>
-            h.managerName + (h.year ? ' (' + h.year + ')' : '')
-        ).join(', ')
-    )
+    const names = new Map(summary.history.map(row => [row.managerId, row.managerName]))
+    const highlights = coreRecords({ history: summary.history, games, names }).flatMap(s => s.records).map(r => {
+        const leaders = r.rows.slice(0, r.leaders)
+        return `${r.title} · ${leaders[0].value} · ${leaders.length > 1
+            ? [...new Set(leaders.map(l => names.get(l.managerId)))].join(', ')
+            : `${names.get(leaders[0].managerId)}${leaders[0].detail ? ` (${leaders[0].detail})` : ''}`}`
+    })
     const seasonCount = new Set(summary.history.map((row) => row.year)).size
     return (
         <div className="container">
@@ -54,7 +57,7 @@ export default async function Home() {
             <div className="almanac-grid">
                 <Link href="/history" className="almanac-card">
                     <h2>League History</h2>
-                    <p>Career records, single-season leaders, annual awards and the league timeline.</p>
+                    <p>The full record book, annual awards and the league timeline.</p>
                 </Link>
                 <Link href="/managers" className="almanac-card">
                     <h2>Manager Rankings</h2>
