@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react'
 import {
     formatHeadToHeadRecord,
-    parseHeadToHeadRecord,
+    getManagerHeadToHeadRows,
+    getManagerHeadToHeadSummary,
+    MIN_MATCHUP_GAMES,
     type HeadToHeadMatrixRow,
 } from '@/lib/head-to-head'
 
@@ -19,53 +21,14 @@ export default function HeadToHeadSelector({
     const [selectedManager, setSelectedManager] = useState('')
     const [matchupFilter, setMatchupFilter] = useState('all')
 
-    const selectedRow = useMemo(
-        () => matrix.find((row) => row.manager === selectedManager),
+    const matchupRows = useMemo(
+        () => getManagerHeadToHeadRows(selectedManager, matrix),
         [matrix, selectedManager],
     )
-
-    const matchupRows = useMemo(
-        () =>
-            managers
-                .map((opponent, index) => {
-                    const record = selectedRow?.records[index] ?? '0-0'
-                    return {
-                        opponent,
-                        record,
-                        ...parseHeadToHeadRecord(record),
-                    }
-                })
-                .filter((matchup) => matchup.opponent !== selectedManager),
-        [managers, selectedManager, selectedRow],
+    const summary = useMemo(
+        () => getManagerHeadToHeadSummary(selectedManager, matchupRows),
+        [matchupRows, selectedManager],
     )
-
-    const summary = useMemo(() => {
-        const totals = matchupRows.reduce(
-            (sum, matchup) => ({
-                wins: sum.wins + matchup.wins,
-                losses: sum.losses + matchup.losses,
-                ties: sum.ties + matchup.ties,
-            }),
-            { wins: 0, losses: 0, ties: 0 },
-        )
-        const games = totals.wins + totals.losses + totals.ties
-        const played = matchupRows.filter((matchup) => matchup.games > 0)
-        const ranked = [...played].sort((a, b) => {
-            const bValue = b.winPct * 1000 + b.wins - b.losses
-            const aValue = a.winPct * 1000 + a.wins - a.losses
-            return bValue - aValue
-        })
-
-        return {
-            wins: totals.wins,
-            losses: totals.losses,
-            ties: totals.ties,
-            games,
-            winPct: games > 0 ? (totals.wins + totals.ties * 0.5) / games : 0,
-            bestMatchup: ranked[0] ?? null,
-            toughestMatchup: ranked.at(-1) ?? null,
-        }
-    }, [matchupRows])
 
     const filteredMatchupRows = matchupRows.filter((matchup) => {
         if (matchupFilter === 'winning') return matchup.wins > matchup.losses
@@ -76,8 +39,6 @@ export default function HeadToHeadSelector({
         if (matchupFilter === 'played') return matchup.games > 0
         return true
     })
-
-    const selectedRecord = formatHeadToHeadRecord(summary)
 
     return (
         <section className="h2h-manager-card" aria-label="Manager head to head">
@@ -100,12 +61,12 @@ export default function HeadToHeadSelector({
                 </select>
             </div>
 
-            {selectedManager ? (
+            {summary ? (
                 <>
                     <div className="h2h-summary-grid">
                         <div className="h2h-summary-card">
                             <span>Overall</span>
-                            <strong>{selectedRecord}</strong>
+                            <strong>{formatHeadToHeadRecord(summary)}</strong>
                         </div>
                         <div className="h2h-summary-card">
                             <span>Win %</span>
@@ -130,6 +91,10 @@ export default function HeadToHeadSelector({
                             </strong>
                         </div>
                     </div>
+                    <p>
+                        Best and toughest matchups need at least{' '}
+                        {MIN_MATCHUP_GAMES} games.
+                    </p>
 
                     <div className="h2h-filter-row" aria-label="Matchup filters">
                         {[

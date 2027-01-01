@@ -30,6 +30,9 @@ export interface HeadToHeadSummary extends ParsedHeadToHeadRecord {
     toughestMatchup: HeadToHeadMatchupRow | null
 }
 
+/** Fewer meetings than this is too small a sample to call a best or toughest matchup. */
+export const MIN_MATCHUP_GAMES = 4
+
 export const headToHeadManagers = sourceManagers
 export const headToHeadMatrix = sourceMatrix
 export { headToHeadSeasonCounts, headToHeadSourceGameCount }
@@ -160,15 +163,12 @@ export function getManagerHeadToHeadSummary(
         }),
         { wins: 0, losses: 0, ties: 0 }
     )
-    const playedMatchups = matchups.filter((matchup) => matchup.games > 0)
-    const bestMatchup =
-        [...playedMatchups].sort(
-            (a, b) => matchupSortValue(b) - matchupSortValue(a)
-        )[0] ?? null
+    const ranked = matchups
+        .filter((matchup) => matchup.games >= MIN_MATCHUP_GAMES)
+        .sort((a, b) => matchupSortValue(b) - matchupSortValue(a))
+    const bestMatchup = ranked.find((matchup) => matchup.winPct >= 0.5) ?? null
     const toughestMatchup =
-        [...playedMatchups].sort(
-            (a, b) => matchupSortValue(a) - matchupSortValue(b)
-        )[0] ?? null
+        ranked.reverse().find((matchup) => matchup.winPct < 0.5) ?? null
 
     return {
         manager,

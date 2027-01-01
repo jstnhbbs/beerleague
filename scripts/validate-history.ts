@@ -90,6 +90,12 @@ function validateHeadToHead() {
         winPct: 0.5833333333333334,
     })
 
+    const row = (opponent: string, record: string) => ({ opponent, record, ...parseHeadToHeadRecord(record) })
+    const sampled = getManagerHeadToHeadSummary('A', [row('B', '1-0'), row('C', '3-0'), row('D', '3-1'),
+        row('E', '0-1'), row('F', '1-3'), row('G', '2-2')])
+    assert.deepEqual([sampled?.bestMatchup?.opponent, sampled?.toughestMatchup?.opponent, sampled?.games], ['D', 'F', 17])
+    const single = getManagerHeadToHeadSummary('A', [row('B', '1-0'), row('F', '1-3')])
+    assert.deepEqual([single?.bestMatchup, single?.toughestMatchup?.opponent], [null, 'F'])
     const justinSummary = getManagerHeadToHeadSummary('Justin Hobbs')
     assert.ok(justinSummary)
     assert.equal(justinSummary.wins, 90)

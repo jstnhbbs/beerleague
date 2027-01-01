@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import {
     getManagerHeadToHeadRows,
     getManagerHeadToHeadSummary,
+    MIN_MATCHUP_GAMES,
 } from '@/lib/head-to-head'
 import { getHistory, getManagerProfile, getMatchupHistory } from '@/lib/queries'
 import { buildHistory } from '@/lib/history'
@@ -161,9 +162,9 @@ export default async function ManagerPage({ params }: ManagerPageProps) {
                             : '—'}
                     </strong>
                     <p>
-                        {h2hSummary?.bestMatchup
-                            ? `Best vs ${h2hSummary.bestMatchup.opponent}; toughest vs ${h2hSummary.toughestMatchup?.opponent ?? '—'}.`
-                            : 'No matchup data logged.'}
+                        {h2hSummary?.bestMatchup || h2hSummary?.toughestMatchup
+                            ? `Best vs ${h2hSummary.bestMatchup?.opponent ?? '—'}; toughest vs ${h2hSummary.toughestMatchup?.opponent ?? '—'} (min. ${MIN_MATCHUP_GAMES} games).`
+                            : `No opponent faced ${MIN_MATCHUP_GAMES}+ times.`}
                     </p>
                 </div>
             </section>
